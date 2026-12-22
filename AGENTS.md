@@ -6,7 +6,7 @@ Shows four people who share one Google AI plan how much of its Antigravity quota
 
 - `web/`: the Vite and React frontend, a Bun workspace with its own `package.json`
 - `hook/`: the Antigravity hook and its installer, with no dependencies. It starts with the plan's step 3
-- `supabase/`: the local configuration, the migrations and the pgTAP tests
+- `supabase/`: the local configuration, the migrations, the pgTAP tests, and the owner's guide to the real project
 - `tests/`: checks on the whole repo, such as the frontend's import rule and raw colors
 
 ## Commands
@@ -23,7 +23,7 @@ scripts/dev/clean.sh [--all]  # with --all, rebuild the local database from the 
 
 The database scripts need Docker. Every worktree shares one local Supabase, and each database test run resets it to its own worktree's migrations: run database tests one at a time, never from two worktrees at once. TypeScript tests can run side by side. The stack's ports are 553xx, so it can run next to a project on Supabase's default 543xx.
 
-Never run the Supabase CLI against the real project (`db push`, `--linked`, `--db-url`): the owner does.
+Never run the Supabase CLI against the real project: the owner does, with `supabase/README.md`. `--remote` is the flag that reaches it, on any command, and `link` and `login` connect to it.
 
 After a fresh clone, run `git config core.hooksPath .githooks` once, so the gitleaks pre-commit hook runs.
 

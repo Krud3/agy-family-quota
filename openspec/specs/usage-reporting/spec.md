@@ -1,10 +1,10 @@
-# Spec Delta
+# usage-reporting Specification
 
 ## Purpose
 
 Lets a device report the tokens its member used and the quota the family has left, and makes tokens of different models comparable.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: A device reports with its key
 
@@ -76,6 +76,11 @@ A report SHALL be accepted with or without the remaining quota, since only machi
 
 - **WHEN** a report carries a quota read before the last one known
 - **THEN** the last known quota stays as it was
+
+#### Scenario: A quota read after its reset
+
+- **WHEN** a report carries a limit whose reset time is not after the moment it was read
+- **THEN** the last known quota stays as it was, and the week that limit belongs to exists
 
 #### Scenario: A remaining quota out of range
 

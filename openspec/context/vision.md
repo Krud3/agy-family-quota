@@ -52,6 +52,12 @@ Agreed with the owner while setting up the repo, on 2026-12-21:
 - **The Vercel plugin for Claude Code waits for step 4**, because nothing deploys before it.
 - **OpenSpec's skills stay on the owner's machine**, not in the repo, because nobody else develops it.
 
+Settled while building the database, on 2026-12-22:
+
+- **Model weights are public API prices**, one row per model prefix, with input, cached and output tokens priced apart. Antigravity doesn't publish what each model costs in quota, and it says the quota is consumed in proportion to the tokens' cost. Costs are computed when read, so a corrected price fixes past figures.
+- **The plan's verdict.** Move up when a group reached its limit, 1% or less left, in two or more of the month's weeks. Move down when no week of either group used more than 20%. Otherwise stay. A month where no group has two finished weeks gets no verdict. Two weeks at the limit are a pattern and one can be an exception, and 20% leaves room for a smaller plan.
+- **Supabase's GitHub integration stays off.** The owner applies each migration by hand after its merge, with `supabase/README.md`, so a merge never changes the real database on its own.
+
 ## How it works
 
 ### The hook
@@ -75,13 +81,15 @@ A Bun script for all three systems. It adds its own group to `hooks.json` and no
 
 A week is the window that ends at a group's reported `reset_time`, so each group has its own, and it never assumes calendar weeks.
 
-- **members**: the four people, each tied to a Supabase Auth user who signs in with Google.
+- **members**: the four people, each linked to the Supabase Auth account that confirmed their email.
 - **devices**: each machine, with its key stored hashed.
-- **usage**: one row per report.
-- **gifts**: a member asks another for part of their share for one week, and the other accepts. Proposed unit: percentage points of the weekly limit.
-- **prices**: the weight of each model, used to compare tokens across models.
+- **reports** and **usage**: which reports arrived, so a repeated one counts once, and one row per model and time of use in each.
+- **quota_snapshots** and **quota_weeks**: the quota as last read, and the weeks those readings opened.
+- **gifts**: a member asks another for part of their share for one week, in percentage points of the weekly limit, and the other accepts.
+- **warnings**: the ones already given, so each is given once per crossing.
+- **model_prices**: the weight of each model, used to compare tokens across models.
 
-The hook calls a Postgres function that checks the device key and inserts the row: devices never get table access. Row-level security covers every table. Views do the math: each member's share of the week, with gifts given and received, separately for the Gemini group and the Claude and GPT group, and the 5-hour limit as reported, not split.
+The hook calls one Postgres function, `report_usage`, which checks the device key, stores the report and answers with the warnings to show: devices never get table access. Row-level security covers every table. Views do the math: each member's share of the week, with gifts given and received, separately for the Gemini group and the Claude and GPT group, the 5-hour limit as reported, not split, and each month's use, gifts, weeks at the limit and verdict.
 
 ### The frontend
 
@@ -110,7 +118,5 @@ Steps 2 to 4 are one OpenSpec change each, applied with `/nen:orchestrate`.
 
 - **How members get Bun.** The hook and the installer run on Bun, which a member's machine may not have. Step 3 decides between asking each member to install it and shipping a compiled executable for each system.
 - **How the App shows a warning**, from step 5.
-- **Supabase's GitHub integration** applies the schema on each push, so a merge would change the live database. It's off until step 2 decides.
-- **Model weights.** Antigravity doesn't publish what each model costs in quota. A proposal: public API prices as weights, checked against how `remaining_fraction` moves.
-- **The plan verdict's thresholds**, for moving up or down.
+- **How close the prices are to Google's own weights**, checked against how `remaining_fraction` moves once there is real use, in step 5.
 - **Pausing.** A free Supabase project with little activity for a week may pause ([pausing](https://supabase.com/docs/guides/platform/free-project-pausing)), and is restored from the dashboard.

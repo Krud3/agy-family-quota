@@ -40,6 +40,7 @@ Each migration is one part of the model, applied in this order:
 
 Helpers in `tests`:
 
+- `tests.add_account(email text, confirmed boolean default true) returns uuid`, `tests.account_of(name text) returns uuid` and `tests.sign_in_account(account_id uuid)`: accounts with or without a member.
 - `tests.add_member(name text) returns uuid`: a member `<name>@example.com` with a confirmed, linked account.
 - `tests.sign_in(name text)`: sets role `authenticated` and `request.jwt.claims` for that member. `tests.sign_in_stranger()` does it for an account with no member. `tests.sign_out()` goes back to the role that runs the tests.
 - `tests.add_device(name text) returns text`: a device for that member, returning its key.
@@ -49,8 +50,8 @@ The default grants are revoked, so the seed grants `usage` on `tests` and `execu
 
 ### Access
 
-- Tables, views and callable functions are in `public`. Internal functions are in `private`, which the API doesn't expose.
-- The first migration revokes the default grants with `alter default privileges`, for tables and functions, from `anon`, `authenticated` and `public`. Each migration then grants exactly what it needs.
+- Tables, views and callable functions are in `public`. Internal functions are in `private`, which the API doesn't expose and where no API role has `usage`: policies and views only need `execute` on the function they call.
+- The first migration revokes the default grants with `alter default privileges`, for tables, functions and sequences, from `anon`, `authenticated` and `public`. Each migration then grants exactly what it needs.
 - `anon` can execute `report_usage` and nothing else. `authenticated` gets `select` on the views and tables below and `execute` on the member operations.
 - Every table has row-level security with one read policy, `private.is_member()`: the account is linked to an active member. There are no write policies or write grants. `reports` and `warnings` have no policy or grant at all.
 - `members.email` and `devices.key_hash` are left out of the column grants, so reading them is refused.
@@ -61,9 +62,10 @@ _Alternative:_ checking the member's email from the token in each policy. Reject
 
 ### Members and devices
 
-- `members(id, name, email unique, user_id unique null, active default true)`. The owner inserts the four rows. A trigger on `auth.users`, after insert or update of `email` and `email_confirmed_at`, sets `user_id` when the confirmed email matches in lower case. A stranger may still get an account, linked to nobody, and sees nothing.
+- `members(id, name, email unique whatever its case, user_id unique null, active default true)`. The owner inserts the four rows. A trigger on `auth.users`, after insert or update of `email` and `email_confirmed_at`, sets `user_id` when the confirmed email matches in lower case. A trigger on `members`, before insert or update of `email`, does it from the other side: it links the confirmed account with that email, or none, so the order doesn't matter and correcting an email takes access away from the account linked before. A stranger may still get an account, linked to nobody, and sees nothing.
 - `devices(id, member_id, name, key_hash bytea unique, created_at, revoked_at)`.
 - `create_device(name text) returns table(device_id uuid, device_key text)`, for the signed-in member. `private.create_device_for(member_id uuid, name text)` does the same for the owner from the SQL editor, since step 3 needs keys before the frontend exists.
+- A device name has from 1 to 100 characters, not counting spaces around it, or it's refused with `22023`.
 - A key is `afq_` and 32 random bytes in hexadecimal. It is stored as its SHA-256. A slow password hash adds nothing to 256 random bits.
 - `revoke_device(device_id uuid)`.
 
@@ -101,7 +103,8 @@ _Alternative:_ an auth hook that rejects unknown emails at sign-up. Rejected for
 
 - Groups are `gemini` and `claude_gpt`. Windows are `weekly` and `5h`. The hook translates `agy`'s ids, `gemini-*` and `3p-*`.
 - `usage` and `quota` are both optional. At most 50 entries of each, model names up to 100 characters, token counts from 0 to 1,000,000,000.
-- `reports(device_id, report_id)` is the primary key that makes a repeated report count once. `usage(device_id, report_id, model, used_at, input_tokens, cached_tokens, output_tokens)` refers to it.
+- `report_id` is a UUID, and times are ISO 8601 with an offset or `Z`. A null field counts as missing, and unknown fields are ignored. Anything else malformed refuses the whole report with `22023`, and nothing is stored.
+- `reports(device_id, report_id)` is the primary key that makes a repeated report count once. `usage(device_id, report_id, position, model, used_at, input_tokens, cached_tokens, output_tokens)` refers to it.
 - Times later than the server's become the server's.
 - The function takes one transaction-level advisory lock for the whole family. Reports are few and short, and it removes the races on weeks, warnings and gifts.
 
@@ -131,7 +134,7 @@ _Alternative:_ storing the cost with each use. Rejected: the weights are an esti
 
 ### Weeks
 
-- `quota_snapshots(device_id, read_at, quota_group, quota_window, remaining, resets_at)` stores a limit only when `remaining` or `resets_at` differs from the latest one by `read_at`, or when it is older than it.
+- `quota_snapshots(device_id, read_at, quota_group, quota_window, remaining, resets_at)` has one row per group, window and `read_at`; of two readings at the same moment, the last to arrive stays. A reading equal to the latest one adds no row and moves that row's `read_at` and `device_id` forward: if it were dropped, a different reading from in between that arrives late would pass for the latest. So `read_at` is when a level was last seen, not first. A limit whose `resets_at` isn't after its `read_at` has already reset: it's not stored, so a stale reading can't count for the next week, but it still opens its own week.
 - `quota_weeks(id, quota_group, starts_at, ends_at)`. A weekly limit with `remaining` under 1 and a `resets_at` an hour or more away from the `ends_at` of every week of that group opens one, with `starts_at` seven days before. An unused quota opens none, because its reset time isn't fixed yet.
 - A moment belongs to the week with the latest `starts_at` that contains it, so a week Google cuts short gives way to the new one without editing it. The current week is the one that contains now.
 - Use refers to a week by time, not by a stored id. So use that arrives before the first quota report of its week is counted once that report comes.
@@ -140,7 +143,7 @@ _Alternative:_ storing the cost with each use. Rejected: the weights are an esti
 
 `week_shares` has one row per group with a current week and active member: `quota_group`, `week_id`, `ends_at`, `member_id`, `name`, `used`, `share`, `given`, `received`, `state`. All are fractions of the weekly limit, so 0.25 is 25%.
 
-- `used` is the member's cost in the week, divided by the group's cost in the week, times 1 minus the last weekly `remaining` read in that week, rounded to 6 decimals.
+- `used` is the member's cost in the week, divided by the group's cost in the week, times 1 minus the last weekly `remaining` read in that week, rounded to 6 decimals. It's 0 while the week has no cost or no reading, since a week can open from a reading taken after its reset. The group's cost includes the use of members who left.
 - `share` is 1 divided by the active members, plus `received`, minus `given`.
 - `state` is `reached` from 100% of the share, `near` from 80%, and otherwise `ok`. With nothing used it's `ok`.
 
@@ -162,17 +165,23 @@ Accepting takes the same lock as reports, then checks that `points / 100` fits i
 
 1. Delete the rows whose condition no longer holds.
 2. Insert the ones that hold and aren't there, with this report's id. When 80% and 100% are crossed together, the 80% row is stored without a report id, so it isn't returned.
-3. Return the rows with this report's id. A repeated report skips storing and goes straight here, so a lost answer can be asked for again.
+3. Return the rows with this report's id. A repeated report skips storing and goes straight here, so a lost answer can be asked for again, with the current figures.
 
 The answer: `{"warnings": [{"group": "gemini", "kind": "share_80", "used": 0.21, "share": 0.25}, {"group": "gemini", "kind": "family_15", "remaining": 0.14}]}`. The hook writes the text.
+
+Known limits, accepted because each takes a lost answer or a repeated id, and `week_shares` still shows the state:
+
+- A repeated report doesn't get its warning back once the week has ended, or once the condition ended and another report removed the row.
+- If a lost answer carried the 100% warning and a gift then leaves the member between 80% and 100%, the 80% one isn't given.
+- If two devices of one member send the same `report_id`, both get the first one's warnings.
 
 ### Months
 
 Months follow `America/Bogota`, from `private.family_time_zone()`.
 
-- `month_members`: `month`, `member_id`, `name`, `cost_share`, `points_given`, `points_received`. A month appears once it has any use. A gift counts in the month it was accepted.
-- `month_weeks`: `month`, `quota_group`, `weeks`, `weeks_at_limit`, `peak_used`. A week counts in the month it ended.
-- `month_verdicts`: `month`, `verdict`. In this order: `not_enough_data` when no group has two finished weeks, `move_up` when a group reached the limit in two or more, `move_down` when no week of either group used more than 20%, and otherwise `stay`.
+- `month_members`: `month`, `member_id`, `name`, `cost_share`, `points_given`, `points_received`. `month` is the date of its first day. A month appears once it has any use. The family's cost includes the use of members who left, who have no row. A gift counts in the month it was accepted.
+- `month_weeks`: `month`, `quota_group`, `weeks`, `weeks_at_limit`, `peak_used`. A week counts in the month it ended, which is when Google cut it short if it did. A week nobody read the quota in isn't counted, since nothing is known about it. `peak_used` is 1 minus the lowest `remaining` read in any of its weeks.
+- `month_verdicts`: `month`, `verdict`, for each month with any use or finished week, the current one included. In this order: `not_enough_data` when no group has two finished weeks, `move_up` when a group reached the limit in two or more, `move_down` when no week of either group used more than 20%, and otherwise `stay`.
 
 ### Checks in CI
 

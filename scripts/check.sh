@@ -35,4 +35,4 @@ step() {
 step "Lint" bun run lint
 step "Typecheck" bun run typecheck
 step "Build" bun run build
-step "Test" bun run test
+step "Test" scripts/dev/test.sh
