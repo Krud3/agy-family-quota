@@ -263,6 +263,84 @@ test("A conversation goes back: the replies after the rewind are counted", () =>
   expect(finish()).toEqual([entry("2026-12-22T04:20:00Z", [7, 6, 5])]);
 });
 
+test("A conversation goes back: a reply in the second of the last one counted is counted", () => {
+  const kept = reply(1, "2026-12-22T04:10:00Z", [1000, 0, 50]);
+  write(MAIN, kept + reply(3, "2026-12-22T04:11:00Z", [200, 0, 20]));
+  finish();
+
+  write(MAIN, kept + reply(4, "2026-12-22T04:11:00Z", [7, 6, 5]));
+
+  expect(finish()).toEqual([entry("2026-12-22T04:11:00Z", [7, 6, 5])]);
+});
+
+test("replies made after the clock goes back are counted once", () => {
+  let text = reply(1, "2026-12-22T05:30:00Z", [1000, 0, 50]);
+  write(MAIN, text);
+  finish();
+
+  text += reply(3, "2026-12-22T05:25:00Z", [200, 0, 20]);
+  write(MAIN, text);
+  expect(finish()).toEqual([entry("2026-12-22T05:25:00Z", [200, 0, 20])]);
+
+  text +=
+    reply(5, "2026-12-22T05:26:00Z", [30, 0, 3]) +
+    reply(7, "2026-12-22T05:20:00Z", [4, 0, 1]);
+  write(MAIN, text);
+  expect(finish()).toEqual([entry("2026-12-22T05:26:00Z", [34, 0, 4])]);
+
+  text += reply(9, "2026-12-22T05:21:00Z", [9, 8, 7]);
+  write(MAIN, text);
+  expect(finish()).toEqual([entry("2026-12-22T05:21:00Z", [9, 8, 7])]);
+});
+
+test("a reply stamped far ahead doesn't silence its conversation", () => {
+  const ahead =
+    reply(1, "2026-12-22T04:10:00Z", [1000, 0, 50]) +
+    reply(3, "2036-12-22T04:11:00Z", [200, 0, 20]);
+  write(MAIN, ahead);
+  expect(finish()).toHaveLength(2);
+
+  write(MAIN, ahead + reply(5, "2026-12-22T04:12:00Z", [7, 6, 5]));
+
+  expect(finish()).toEqual([entry("2026-12-22T04:12:00Z", [7, 6, 5])]);
+});
+
+test("a run without new replies keeps the last one counted", () => {
+  let text = reply(1, "2026-12-22T04:10:00Z", [1000, 0, 50]);
+  write(MAIN, text);
+  finish();
+
+  text += prompt(2, "2026-12-22T04:20:00Z");
+  write(MAIN, text);
+  expect(finish()).toEqual([]);
+
+  text += reply(3, "2026-12-22T04:20:05Z", [7, 6, 5]);
+  write(MAIN, text);
+  expect(finish()).toEqual([entry("2026-12-22T04:20:05Z", [7, 6, 5])]);
+});
+
+test("two replies in the same second are each counted once", () => {
+  const first = reply(1, "2026-12-22T04:10:00Z", [1000, 0, 50]);
+  write(MAIN, first);
+  finish();
+
+  write(MAIN, first + reply(2, "2026-12-22T04:10:00Z", [7, 6, 5]));
+
+  expect(finish()).toEqual([entry("2026-12-22T04:10:00Z", [7, 6, 5])]);
+});
+
+test("two replies with the same second and step aren't counted again", () => {
+  const twins =
+    reply(1, "2026-12-22T04:10:00Z", [1000, 0, 50]) +
+    reply(1, "2026-12-22T04:10:00Z", [200, 0, 20]);
+  write(MAIN, twins);
+  expect(finish()).toEqual([entry("2026-12-22T04:10:00Z", [1200, 0, 70])]);
+
+  write(MAIN, twins + reply(3, "2026-12-22T04:12:00Z", [7, 6, 5]));
+
+  expect(finish()).toEqual([entry("2026-12-22T04:12:00Z", [7, 6, 5])]);
+});
+
 test("A line still being written: it is left for the next time", () => {
   const complete = reply(1, "2026-12-22T04:10:00Z", [1000, 0, 50]);
   const last = reply(2, "2026-12-22T04:10:20Z", [200, 0, 20]);
