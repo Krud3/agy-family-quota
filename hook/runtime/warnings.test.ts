@@ -54,7 +54,7 @@ describe("warningsOutput", () => {
       ]),
     ).toEqual(
       shown(
-        "agy-family-quota: you have passed 80% of your Gemini share this week: 21% used of your 25%. the family has 14% of this week's Gemini quota left.",
+        "agy-family-quota: you have passed 80% of your Gemini share this week: 21% used of your 25%. The family has 14% of this week's Gemini quota left.",
       ),
     );
   });
