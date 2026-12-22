@@ -12,7 +12,9 @@
     "format": "biome check --write",
     "typecheck": "tsc -p . && tsc -p web",
     "build": "bun run --filter ./web build",
-    "test": "bun test"
+    "test": "bun run --parallel --no-exit-on-error test:repo test:web",
+    "test:repo": "bun test hook tests",
+    "test:web": "bun run --cwd web test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
