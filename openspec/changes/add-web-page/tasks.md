@@ -75,7 +75,7 @@
   - touches: web/src/entities/gift/**, web/src/pages/gifts/**, tests/gift-errors.test.ts
   - after: 3.2
   - scenarios: gifts-view › A request for the member; gifts-view › A request the member made; gifts-view › A request between others; gifts-view › Nothing is waiting; gifts-view › Giving; gifts-view › Declining; gifts-view › Canceling; gifts-view › The answer is refused; gifts-view › Two quick presses; gifts-view › Gifts between others; gifts-view › Another week's gifts; gifts-view › Asking; gifts-view › Points that aren't valid; gifts-view › The request is refused; gifts-view › A reason the page doesn't know; gifts-view › A family of one
-- [ ] 3.5 `pages/month`
+- [x] 3.5 `pages/month`
   - type: tdd
   - model: sonnet
   - effort: medium
