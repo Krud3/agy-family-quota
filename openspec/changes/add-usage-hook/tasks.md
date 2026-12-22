@@ -23,7 +23,7 @@
   - touches: hook/runtime/print-mode.ts, hook/runtime/print-mode.test.ts
   - after: —
   - scenarios: warning-display › Print mode; warning-display › The mode can't be told
-- [ ] 1.4 `hooks-file.ts` and `command.ts`: our group in `hooks.json`, and the command line for each system
+- [x] 1.4 `hooks-file.ts` and `command.ts`: our group in `hooks.json`, and the command line for each system
   - type: tdd
   - model: sonnet
   - effort: high
