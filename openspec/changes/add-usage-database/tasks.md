@@ -64,7 +64,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
   - after: 4.1
   - scenarios: monthly-summary › Who used the most; monthly-summary › The edge of a month; monthly-summary › Points given and received; monthly-summary › Requests that weren't accepted; monthly-summary › A week that reached the limit; monthly-summary › A week still running; monthly-summary › The plan is too small; monthly-summary › The plan is too big; monthly-summary › The plan fits; monthly-summary › Too few weeks
 
-- [ ] 4.3 Access across every table and view: row-level security everywhere, no write grants, and `anon` limited to `report_usage`
+- [x] 4.3 Access across every table and view: row-level security everywhere, no write grants, and `anon` limited to `report_usage`
   - type: test
   - model: opus
   - effort: medium
