@@ -142,7 +142,7 @@ _Alternative:_ storing the cost with each use. Rejected: the weights are an esti
 
 `week_shares` has one row per group with a current week and active member: `quota_group`, `week_id`, `ends_at`, `member_id`, `name`, `used`, `share`, `given`, `received`, `state`. All are fractions of the weekly limit, so 0.25 is 25%.
 
-- `used` is the member's cost in the week, divided by the group's cost in the week, times 1 minus the last weekly `remaining` read in that week, rounded to 6 decimals.
+- `used` is the member's cost in the week, divided by the group's cost in the week, times 1 minus the last weekly `remaining` read in that week, rounded to 6 decimals. It's 0 while the week has no cost or no reading, since a week can open from a reading taken after its reset. The group's cost includes the use of members who left.
 - `share` is 1 divided by the active members, plus `received`, minus `given`.
 - `state` is `reached` from 100% of the share, `near` from 80%, and otherwise `ok`. With nothing used it's `ok`.
 
