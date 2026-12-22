@@ -25,6 +25,16 @@ The system SHALL link a signed-in account to the member whose email matches it, 
 - **WHEN** an unlinked account with a member's email confirms it
 - **THEN** that account acts as that member
 
+#### Scenario: The member is added after the account
+
+- **WHEN** the owner adds a member whose confirmed account already exists
+- **THEN** that account acts as that member
+
+#### Scenario: The owner corrects an email
+
+- **WHEN** the owner changes a member's email to the one of another confirmed account
+- **THEN** that account acts as the member and the one linked before no longer does
+
 ### Requirement: Only active members see the family's data
 
 The system SHALL return the family's data only to accounts linked to an active member. Every active member sees every member's use.
@@ -85,6 +95,11 @@ The system SHALL let a member add a device with a name, and SHALL return its key
 
 - **WHEN** a device has been added
 - **THEN** its stored record holds a hash and not the key
+
+#### Scenario: A device name that isn't valid
+
+- **WHEN** a member adds a device with an empty name or one longer than 100 characters
+- **THEN** the request is refused
 
 #### Scenario: A stranger adds a device
 

@@ -49,7 +49,7 @@ The default grants are revoked, so the seed grants `usage` on `tests` and `execu
 
 ### Access
 
-- Tables, views and callable functions are in `public`. Internal functions are in `private`, which the API doesn't expose.
+- Tables, views and callable functions are in `public`. Internal functions are in `private`, which the API doesn't expose and where no API role has `usage`: policies and views only need `execute` on the function they call.
 - The first migration revokes the default grants with `alter default privileges`, for tables and functions, from `anon`, `authenticated` and `public`. Each migration then grants exactly what it needs.
 - `anon` can execute `report_usage` and nothing else. `authenticated` gets `select` on the views and tables below and `execute` on the member operations.
 - Every table has row-level security with one read policy, `private.is_member()`: the account is linked to an active member. There are no write policies or write grants. `reports` and `warnings` have no policy or grant at all.
@@ -61,9 +61,10 @@ _Alternative:_ checking the member's email from the token in each policy. Reject
 
 ### Members and devices
 
-- `members(id, name, email unique, user_id unique null, active default true)`. The owner inserts the four rows. A trigger on `auth.users`, after insert or update of `email` and `email_confirmed_at`, sets `user_id` when the confirmed email matches in lower case. A stranger may still get an account, linked to nobody, and sees nothing.
+- `members(id, name, email unique, user_id unique null, active default true)`. The owner inserts the four rows. A trigger on `auth.users`, after insert or update of `email` and `email_confirmed_at`, sets `user_id` when the confirmed email matches in lower case. A trigger on `members`, after insert or update of `email`, does it from the other side: it links the confirmed account with that email, or none, so the order doesn't matter and correcting an email takes access away from the account linked before. A stranger may still get an account, linked to nobody, and sees nothing.
 - `devices(id, member_id, name, key_hash bytea unique, created_at, revoked_at)`.
 - `create_device(name text) returns table(device_id uuid, device_key text)`, for the signed-in member. `private.create_device_for(member_id uuid, name text)` does the same for the owner from the SQL editor, since step 3 needs keys before the frontend exists.
+- A device name has from 1 to 100 characters, not counting spaces around it, or it's refused with `22023`.
 - A key is `afq_` and 32 random bytes in hexadecimal. It is stored as its SHA-256. A slow password hash adds nothing to 256 random bits.
 - `revoke_device(device_id uuid)`.
 

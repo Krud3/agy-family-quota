@@ -11,7 +11,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
   - touches: supabase/migrations/20261222000100_members.sql, supabase/seed.sql, supabase/tests/members_test.sql
   - resources: local-db
   - after: —
-  - scenarios: family-members › A member signs in for the first time; family-members › The email is not confirmed; family-members › The email is confirmed later; family-members › Reading emails; family-members › Reading key hashes; family-members › Adding a device; family-members › The key is not stored; family-members › A stranger adds a device; family-members › The owner adds a device for a member; family-members › A member adds a device for someone else; family-members › Revoking someone else's device
+  - scenarios: family-members › A member signs in for the first time; family-members › The email is not confirmed; family-members › The email is confirmed later; family-members › The member is added after the account; family-members › The owner corrects an email; family-members › A device name that isn't valid; family-members › Reading emails; family-members › Reading key hashes; family-members › Adding a device; family-members › The key is not stored; family-members › A stranger adds a device; family-members › The owner adds a device for a member; family-members › A member adds a device for someone else; family-members › Revoking someone else's device
 
 ## 2. Reports
 
