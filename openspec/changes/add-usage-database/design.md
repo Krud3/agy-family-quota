@@ -103,6 +103,7 @@ _Alternative:_ an auth hook that rejects unknown emails at sign-up. Rejected for
 
 - Groups are `gemini` and `claude_gpt`. Windows are `weekly` and `5h`. The hook translates `agy`'s ids, `gemini-*` and `3p-*`.
 - `usage` and `quota` are both optional. At most 50 entries of each, model names up to 100 characters, token counts from 0 to 1,000,000,000.
+- `report_id` is a UUID, and times are ISO 8601 with an offset or `Z`. A null field counts as missing, and unknown fields are ignored. Anything else malformed refuses the whole report with `22023`, and nothing is stored.
 - `reports(device_id, report_id)` is the primary key that makes a repeated report count once. `usage(device_id, report_id, position, model, used_at, input_tokens, cached_tokens, output_tokens)` refers to it.
 - Times later than the server's become the server's.
 - The function takes one transaction-level advisory lock for the whole family. Reports are few and short, and it removes the races on weeks, warnings and gifts.
