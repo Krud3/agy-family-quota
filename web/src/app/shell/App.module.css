@@ -1,0 +1,11 @@
+.app {
+  position: relative;
+  min-height: 100vh;
+}
+
+.main {
+  position: relative;
+  max-width: var(--width-page);
+  margin: 0 auto;
+  padding: var(--space-32) var(--space-20) var(--space-64);
+}
