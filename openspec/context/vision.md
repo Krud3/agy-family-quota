@@ -9,10 +9,22 @@ Four people share one Google AI plan, and with it one Google Antigravity quota. 
 ## What Antigravity gives us
 
 - **The quota is pooled across the family group.** Members of a Google AI Pro or Ultra family group share one Antigravity quota, with no per-member breakdown and no per-member caps. This comes from posts on Google's developer forum, not from Google's docs ([shared quotas](https://discuss.ai.google.dev/t/google-ai-ultra-20x-family-members-appear-to-share-antigravity-quotas-is-this-intended/169488), [shared since a change](https://discuss.ai.google.dev/t/unannounced-unacceptable-change-anti-gravity-quotas-now-shared-across-google-one-family-group/211332), [no per-member controls](https://discuss.ai.google.dev/t/feature-request-family-manager-controls-per-member-quota-allocation-usage-breakdown-google-ai-pro-ultra-google-one/209311)).
-- **`agy usage --json` reads the quota without spending tokens**, from `agy` 1.5.22 ([usage](https://antigravity.google/docs/cli/commands/usage/)). Run on 2026-12-21 with `agy` 1.6.1, it reported 0 tokens and two groups, "Gemini Models" and "Claude and GPT models", each with a `weekly` and a `5h` bucket that carry a `remaining_fraction` and a `reset_time`.
+- **`agy usage --json` reads the quota without spending tokens**, from `agy` 1.5.22 ([usage](https://antigravity.google/docs/cli/commands/usage/)). Run on 2026-12-21 with `agy` 1.6.1, it reported 0 tokens and two groups, "Gemini Models" and "Claude and GPT models", each with a `weekly` and a `5h` bucket that carry a `remaining_fraction` and a `reset_time`. A group nobody has used yet can come without a `reset_time`.
 - **Only the weekly limit belongs to the plan.** The same output says the 5-hour limit spreads demand across all Antigravity users, while the weekly limit "is tied directly to your individual tier". It also says quota "is consumed proportionally to the cost of the tokens".
 - **Hooks run scripts, with no model involved.** They are read from `~/.gemini/config/hooks.json`, by both the CLI and the App. Each gets JSON on stdin with `conversationId`, `transcriptPath` and `modelName`, among other fields ([hooks](https://antigravity.google/docs/hooks/), [settings](https://antigravity.google/docs/settings/)).
-- **A hook can show the user a message without sending it to the model**, with an `errorMessage` step. In non-interactive `agy -p` that marks the turn as failed ([hooks](https://antigravity.google/docs/hooks/)).
+- **A hook can show the user a message without sending it to the model**, with an `errorMessage` step. `SessionStart`, `PreInvocation` and `PostInvocation` can return one, and `Stop` can't ([hooks](https://antigravity.google/docs/hooks/)).
+- **A hook's command runs through `sh` on Linux and macOS, and through `cmd.exe` on Windows** ([hooks](https://antigravity.google/docs/hooks/)).
+
+### What the trials showed
+
+Run on 2026-12-21 on the owner's WSL, with `agy` 1.6.1:
+
+- **An `errorMessage` in a normal session** shows as a line starting with `⚠`, before the reply from `PreInvocation` and after it from `PostInvocation`. The model, asked about it afterwards, didn't see it.
+- **An `errorMessage` under `agy -p`** makes the command exit with code 3 from `PostInvocation`, though the reply is complete. From `PreInvocation`, in two runs, it changed nothing: exit code 0, and no warning in the output.
+- **From `Stop`, it's ignored.**
+- **A hook can tell it's under `agy -p`** by its parent process's command line. No field on stdin says it, and having a terminal doesn't tell either, since `agy -p` run in one has it too.
+- **The transcript has the tokens.** Each model reply, a `PLANNER_RESPONSE` line, carries `model`, `input_tokens`, `output_tokens` and `cache_read_tokens`, and in the one run compared they matched what `agy -p --output-format json` reported. `input_tokens` leaves out the cached ones: it was lower than `cache_read_tokens` in 1,309 of 1,505 replies on that machine. So each kind of token is counted and weighted on its own. `transcriptPath` points to `transcript_full.jsonl`, not to the `transcript.jsonl` the docs name.
+- **A detached process started by the `Stop` hook outlives `agy -p`**, so the upload can run in the background.
 
 ## Decisions
 
@@ -24,7 +36,7 @@ Agreed with the owner on 2026-12-21:
 - **Linux, Windows and macOS.**
 - **Four members**, each with a quarter of the weekly limit. The plan has room for five, and the split follows the members in the database, not the plan's size.
 - **A frontend in Vite and React, on Vercel**, with Supabase in place of a database inside it: Vercel functions keep no files between instances, and a database in the browser would be one per person ([Vercel functions](https://vercel.com/docs/functions/runtimes)).
-- **Warnings** at 80% and 100% of a member's share, and when the family has less than 15% left. Each warning is shown once per crossing, not on every turn. How it's shown depends on step 0's trials: an `errorMessage` in the terminal if a hook can tell it's under `agy -p`, otherwise a desktop notification on each system.
+- **Warnings** at 80% and 100% of a member's share, and when the family has less than 15% left. Each warning is shown once per crossing, not on every turn. It's shown as an `errorMessage` in the terminal, since step 0 showed that a hook can tell it's under `agy -p`, where it stays silent. No desktop notifications.
 
 Agreed with the owner while setting up the repo, on 2026-12-21:
 
@@ -41,12 +53,14 @@ Agreed with the owner while setting up the repo, on 2026-12-21:
 
 ### The hook
 
-A named group in `~/.gemini/config/hooks.json`, on `Stop`. Each time an agent finishes:
+A named group in `~/.gemini/config/hooks.json`, on `Stop` and `PreInvocation`. Each time an agent finishes, on `Stop`:
 
 1. It reads the new usage from the transcript at `transcriptPath`, per model.
 2. It runs `agy usage --json` for the family's remaining quota.
 3. It sends one row to Supabase: the member's device, the time, the model, the tokens and the remaining quota.
-4. If the member or the family crossed a threshold, it warns.
+4. If the member or the family crossed a threshold, it saves the warning on the machine.
+
+On the next `PreInvocation`, it shows the saved warning once, unless it's under `agy -p`. So a warning appears at the start of the turn after the one that crossed the threshold.
 
 The upload and `agy usage` run in a background process, so the agent doesn't wait. No prompt, response, file path or repository name leaves the machine.
 
@@ -75,10 +89,10 @@ Google sign-in through Supabase Auth. Three views:
 ## Plan
 
 0. **Trials**, before the design is final:
-   - whether a hook can tell it's under `agy -p`, and what an `errorMessage` does there
-   - which shell runs a hook's command on Windows and on macOS
-   - whether `agy usage --json` gives the same output on all three systems
-   - whether the App's and the CLI's transcripts record tokens in the same way
+   - done: whether a hook can tell it's under `agy -p`, and what an `errorMessage` does there
+   - done, from the docs: which shell runs a hook's command on Windows and on macOS
+   - needs a Windows machine and a Mac: whether `agy usage --json` gives the same output on all three systems
+   - needs a machine with the App: whether its transcripts record tokens the way the CLI's do, and how it shows an `errorMessage`
 1. **The repo, with `/nen:kit`.**
 2. **The database**: tables, row-level security, the device function and the views, with tests.
 3. **The hook and its installer.**
@@ -90,7 +104,7 @@ Steps 2 to 4 are one OpenSpec change each, applied with `/nen:orchestrate`.
 ## Open
 
 - **How members get Bun.** The hook and the installer run on Bun, which a member's machine may not have. Step 3 decides between asking each member to install it and shipping a compiled executable for each system.
-- **How a warning is shown**, from step 0.
+- **How the App shows a warning**, from the trial that needs it.
 - **Supabase's GitHub integration** applies the schema on each push, so a merge would change the live database. It's off until step 2 decides.
 - **Model weights.** Antigravity doesn't publish what each model costs in quota. A proposal: public API prices as weights, checked against how `remaining_fraction` moves.
 - **The plan verdict's thresholds**, for moving up or down.
