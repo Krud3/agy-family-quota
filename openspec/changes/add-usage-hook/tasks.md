@@ -2,7 +2,7 @@
 
 ## 1. What the hook knows
 
-- [ ] 1.1 `config.ts` and `store.ts`: the folder on each system, the saved data, and the local database with its cursors, reports waiting, warnings and last results
+- [x] 1.1 `config.ts` and `store.ts`: the folder on each system, the saved data, and the local database with its cursors, reports waiting, warnings and last results
   - type: tdd
   - model: opus
   - effort: medium
