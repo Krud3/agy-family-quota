@@ -84,7 +84,7 @@
   - touches: hook/README.md, README.md, AGENTS.md, openspec/context/vision.md
   - after: 3.2
   - verify: the guide's commands run as written against a temporary home; the vision's open question on Bun is settled and names what would reopen it
-- [ ] 4.3 End to end on this machine: a real `agy` turn with a subagent and one under `agy -p`, with the hook installed in a temporary folder, enabled only for a temporary project, reporting to the local Supabase
+- [x] 4.3 End to end on this machine: a real `agy` turn with a subagent and one under `agy -p`, with the hook installed in a temporary folder, enabled only for a temporary project, reporting to the local Supabase
   - type: integration
   - touches: —
   - after: 4.2
