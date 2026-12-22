@@ -118,5 +118,21 @@ begin
 end;
 $$;
 
+create function tests.report(key text, usage jsonb default '[]', quota jsonb default null)
+returns jsonb
+language plpgsql
+as $$
+begin
+    return public.report_usage(
+        report.key,
+        jsonb_build_object(
+            'report_id', gen_random_uuid(),
+            'usage', report.usage,
+            'quota', report.quota
+        )
+    );
+end;
+$$;
+
 grant usage on schema tests to anon, authenticated;
 grant execute on all functions in schema tests to anon, authenticated;
