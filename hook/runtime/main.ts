@@ -17,14 +17,16 @@ type HookInput = {
 
 const folder = import.meta.dir;
 const [subcommand, ...args] = process.argv.slice(2);
+let hasAnswered = false;
 
 switch (subcommand) {
   case "stop":
     await attempt(startUpload);
-    answer({ decision: "stop" });
+    await attempt(() => answer({ decision: "stop" }));
     break;
   case "before-turn":
-    answer((await attempt(takeWarnings)) ?? {});
+    await attempt(showWarnings);
+    await attempt(() => answer({}));
     break;
   case "upload":
     await attempt(runUpload);
@@ -32,18 +34,22 @@ switch (subcommand) {
 }
 process.exit(0);
 
-async function attempt<T>(run: () => Promise<T>): Promise<T | undefined> {
+async function attempt(run: () => void | Promise<void>): Promise<void> {
   try {
-    return await run();
-  } catch {
-    return undefined;
-  }
+    await run();
+  } catch {}
 }
 
+/** Prints the first answer it gets, and no other. It throws when the whole answer can't be written. */
 function answer(output: object): void {
-  try {
-    writeSync(1, JSON.stringify(output));
-  } catch {}
+  if (hasAnswered) return;
+  hasAnswered = true;
+  let left = Buffer.from(JSON.stringify(output));
+  while (left.length > 0) {
+    const written = writeSync(1, left);
+    if (written === 0) throw new Error("The answer wasn't written");
+    left = left.subarray(written);
+  }
 }
 
 async function startUpload(): Promise<void> {
@@ -79,14 +85,17 @@ async function runUpload(): Promise<void> {
   });
 }
 
-async function takeWarnings(): Promise<object> {
-  if (!existsSync(folderPaths(folder).state)) return {};
+async function showWarnings(): Promise<void> {
+  if (!existsSync(folderPaths(folder).state)) return;
   const store = openStore(folder);
   try {
-    if (!store.hasWarnings()) return {};
+    if (!store.hasWarnings()) return;
     const input = await readInput();
-    if (!input || isSubagent(input) || (await isPrinting())) return {};
-    return warningsOutput(store.takeWarnings(new Date()));
+    if (!input || isSubagent(input) || (await isPrinting())) return;
+    // A failed write rolls back, so a warning that nobody could read keeps waiting.
+    store.transaction(() =>
+      answer(warningsOutput(store.takeWarnings(new Date()))),
+    );
   } finally {
     store.close();
   }
