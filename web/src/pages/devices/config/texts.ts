@@ -1,0 +1,63 @@
+const en = {
+  title: "My devices",
+  intro:
+    "Each machine reports what you use with its own key. Windows and WSL count as two machines.",
+  machines: "Machines",
+  none: "No machine reports for you yet.",
+  added: (day: string) => `Added ${day}`,
+  revoke: "Revoke",
+  warning: "It will stop reporting. What it reported still counts.",
+  keep: "Keep it",
+  confirmRevoke: "Yes, revoke",
+  notRevoked: "It couldn’t be revoked. Try again.",
+  notYours: "Only the member it belongs to can revoke it.",
+  add: "Add a machine",
+  name: "Name",
+  nameExample: "Laptop, WSL",
+  nameNeeded: "Give the machine a name.",
+  create: "Create its key",
+  notCreated: "The key couldn’t be created. Try again.",
+  keyOf: (name: string) => `The key for ${name}`,
+  onlyOnce:
+    "The installer asks for these three. Copy the device key now: it’s shown only this once.",
+  address: "Address",
+  publishableKey: "Publishable key",
+  deviceKey: "Device key",
+  copy: "Copy",
+  copied: "Copied",
+  notCopied: "The browser didn’t allow it. Select the text and copy it.",
+  saved: "I’ve saved it",
+};
+
+const es: typeof en = {
+  title: "Mis equipos",
+  intro:
+    "Cada equipo informa lo que usas con su propia clave. Windows y WSL cuentan como dos equipos.",
+  machines: "Equipos",
+  none: "Ningún equipo informa por ti todavía.",
+  added: (day) => `Agregado el ${day}`,
+  revoke: "Revocar",
+  warning: "Dejará de informar. Lo que ya informó se conserva.",
+  keep: "Conservar",
+  confirmRevoke: "Sí, revocar",
+  notRevoked: "No se pudo revocar. Intenta de nuevo.",
+  notYours: "Solo puede revocarlo el miembro a quien pertenece.",
+  add: "Agregar un equipo",
+  name: "Nombre",
+  nameExample: "Portátil, WSL",
+  nameNeeded: "Escribe un nombre para el equipo.",
+  create: "Crear su clave",
+  notCreated: "No se pudo crear la clave. Intenta de nuevo.",
+  keyOf: (name) => `La clave de ${name}`,
+  onlyOnce:
+    "El instalador pide estos tres datos. Copia ya la clave del equipo: solo se muestra esta vez.",
+  address: "Dirección",
+  publishableKey: "Clave publicable",
+  deviceKey: "Clave del equipo",
+  copy: "Copiar",
+  copied: "Copiada",
+  notCopied: "El navegador no lo permitió. Selecciona el texto y cópialo.",
+  saved: "Ya la guardé",
+};
+
+export const texts = { en, es };

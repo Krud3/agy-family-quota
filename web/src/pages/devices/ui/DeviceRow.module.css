@@ -1,0 +1,7 @@
+.name {
+  overflow-wrap: anywhere;
+}
+
+.error {
+  margin-top: var(--space-6);
+}
