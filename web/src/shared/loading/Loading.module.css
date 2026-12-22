@@ -1,0 +1,29 @@
+.loading {
+  max-width: var(--width-loading);
+}
+
+.text {
+  margin: 0 0 var(--space-20);
+  font-size: var(--font-size-status);
+  font-weight: var(--font-weight-semibold);
+}
+
+.row {
+  padding: var(--space-16) 0;
+  border-bottom: var(--border-line);
+}
+
+.label,
+.bar {
+  height: var(--size-bar);
+  border-radius: var(--radius-bar);
+  background: var(--color-skeleton);
+}
+
+.label {
+  width: var(--size-skeleton-label);
+}
+
+.bar {
+  margin-top: var(--space-10);
+}
