@@ -64,6 +64,16 @@ Settled while building the hook, on 2026-12-22:
 - **One local database for the hook's data**, `state.sqlite`, for what was counted, the reports waiting and the warnings, because several agents can finish at once and a report must be neither lost nor counted twice.
 - **Every transcript on the machine is read each time**, and only what is new in it is counted, because a subagent has its own conversation, and the docs don't say whether `Stop` fires for it or for a session that is closed abruptly.
 
+Settled while building the page, on 2026-12-22:
+
+- **English and Spanish**, with a switch, because the family speaks Spanish and the repo is in English. The first visit follows the browser's language.
+- **A light and a dark look**, with a switch. The first visit follows the device's.
+- **Google Antigravity's look**, with its icon in the header and the moving particles of its site, because the owner asked for it. The icon is Google's trademark, so it is a single file, and only signed-in members see it.
+- **Each member manages their own devices on the page**, creating and revoking keys, so adding a machine doesn't wait for the owner.
+- **Only `main` is deployed.** A preview would run unreviewed code with the family's real data.
+- **The Vercel plugin for Claude Code isn't installed**: the owner sets Vercel up by hand, with `supabase/README.md`, and agents never touch that project.
+- **No router, data or translation library**: four fixed views, a handful of reads and two languages don't need them.
+
 ## How it works
 
 ### The hook
@@ -99,11 +109,12 @@ The hook calls one Postgres function, `report_usage`, which checks the device ke
 
 ### The frontend
 
-Google sign-in through Supabase Auth. Three views:
+Google sign-in through Supabase Auth, and nothing of the family until then. In English or Spanish, light or dark. Four views:
 
 - **This week**: a bar per member, amber near their share and red past it, and the family's remaining quota with its reset time.
 - **Gifts**: ask for quota, and accept or turn down a request.
 - **This month**: who used the most and the least, who gave and received the most, how many weeks the family hit its limit, and a verdict on the plan: move up, stay, or move down.
+- **My devices**: the member's own machines, a new one's key, shown once, and revoking one.
 
 ## Plan
 

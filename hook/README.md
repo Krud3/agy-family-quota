@@ -8,7 +8,7 @@ Only your device, the times, the models, the tokens and the remaining quota leav
 
 - **Antigravity**, the CLI (`agy`) or the App. The family's quota is read with `agy`, so a machine with only the App reports its tokens and no quota.
 - **[Bun](https://bun.sh/docs/installation)**, which runs the hook.
-- **Three things from the family's owner**: the project's address, its publishable key, and a device key for this machine. Each machine has its own key, and Windows and WSL count as two machines. The owner creates it with "Create a device key" in [`supabase/README.md`](../supabase/README.md).
+- **Three things from the family's owner**: the project's address, its publishable key, and a device key for this machine. Each machine has its own key, and Windows and WSL count as two machines. Create it in **Devices**, on the family's page, which shows all three. If you can't get in, the owner can create it with "Create a device key" in [`supabase/README.md`](../supabase/README.md).
 
 ## Install
 
@@ -49,7 +49,7 @@ Set `"enabled": false` in the `agy-family-quota` group of `~/.gemini/config/hook
 bun hook/setup/main.ts remove
 ```
 
-It takes the hook out of `hooks.json` and deletes its folder, with the device key and any report still waiting. The key goes on working until the owner revokes it, so tell them.
+It takes the hook out of `hooks.json` and deletes its folder, with the device key and any report still waiting. The key goes on working until you revoke it in **Devices**, on the family's page.
 
 ## What it puts on your machine
 

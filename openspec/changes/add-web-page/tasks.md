@@ -101,7 +101,7 @@
   - verify: the build fails without a variable and with a `sb_secret_` key; `dist/` has no trace of the development sign-in and no `data:` font; the built page, served with the headers of `vercel.json`, works with nothing blocked by the policy
 - [ ] 4.3 The owner's guide to Vercel, Google and Supabase in the order of the migration plan, the commands in `AGENTS.md`, `README.md`, and the vision's fourth view and dated decisions
   - type: integration
-  - touches: supabase/README.md, AGENTS.md, README.md, openspec/context/vision.md
+  - touches: supabase/README.md, AGENTS.md, README.md, openspec/context/vision.md, hook/README.md, hook/setup/**
   - after: 4.2
   - verify: each step of the guide matches the current docs of its service, linked; the vision's frontend section has the four views, the languages and the look
 - [ ] 4.4 The page running against the local database with the sample family, in a real browser, item by item of the design's list from the mockup, in both languages, both looks and the three widths; then with a family of one
