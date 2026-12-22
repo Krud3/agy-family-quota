@@ -97,6 +97,7 @@ function expectNothingOfTheFamily() {
 test("A visitor who isn't signed in", async () => {
   for (const address of ["/", "/gifts", "/month", "/devices", "/nowhere"]) {
     const { unmount } = open(address);
+    expectNothingOfTheFamily();
 
     expect(await button("Continue with Google")).toBeTruthy();
     expectNothingOfTheFamily();
