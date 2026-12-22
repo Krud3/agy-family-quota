@@ -46,7 +46,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 
 ## 4. Warnings and months
 
-- [ ] 4.1 Warnings in the answer to a report
+- [x] 4.1 Warnings in the answer to a report
   - type: tdd
   - model: opus
   - effort: medium
