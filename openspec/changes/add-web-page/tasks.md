@@ -32,7 +32,7 @@
   - touches: web/src/shared/api/client.ts, web/src/shared/api/client.test.ts, web/src/shared/api/refused.ts, web/src/shared/api/index.ts, web/src/shared/loading/**, web/src/shared/routing/**, web/tests/backend.ts
   - after: 1.2, 2.1
   - scenarios: page-shell › Loading; page-shell › It can't be loaded; page-shell › Coming back to the tab; page-shell › A refresh fails; page-shell › An old answer arrives late; page-shell › Going back; page-shell › An address that doesn't exist
-- [ ] 2.3 `shared/particles`, `shared/brand` and `shared/ui`
+- [x] 2.3 `shared/particles`, `shared/brand` and `shared/ui`
   - type: tdd
   - model: sonnet
   - effort: high
