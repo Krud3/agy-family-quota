@@ -15,7 +15,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 
 ## 2. Reports
 
-- [ ] 2.1 `report_usage` with its tables, the prices, the costs and the opening of weeks
+- [x] 2.1 `report_usage` with its tables, the prices, the costs and the opening of weeks
   - type: tdd
   - model: opus
   - effort: high
