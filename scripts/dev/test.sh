@@ -62,5 +62,6 @@ if (( $# == 0 || ${#database[@]} > 0 )); then
     fi
     bun run supabase start
     bun run supabase db reset
+    scripts/dev/types.sh --check
     bun run supabase test db "${database[@]}"
 fi
