@@ -25,6 +25,9 @@ Run on 2026-12-21 on the owner's WSL, with `agy` 1.6.1:
 - **A hook can tell it's under `agy -p`** by its parent process's command line. No field on stdin says it, and having a terminal doesn't tell either, since `agy -p` run in one has it too.
 - **The transcript has the tokens.** Each model reply, a `PLANNER_RESPONSE` line, carries `model`, `input_tokens`, `output_tokens` and `cache_read_tokens`, and in the one run compared they matched what `agy -p --output-format json` reported. `input_tokens` leaves out the cached ones: it was lower than `cache_read_tokens` in 1,309 of 1,505 replies on that machine. So each kind of token is counted and weighted on its own. `transcriptPath` points to `transcript_full.jsonl`, not to the `transcript.jsonl` the docs name.
 - **A detached process started by the `Stop` hook outlives `agy -p`**, so the upload can run in the background.
+- **`agy usage --json` has the same format on Windows**, run on 2026-12-21 on the owner's PC. It used the App's sign-in without asking.
+- **The App doesn't bring `agy`.** Installing it on Windows left no `agy` command, and the docs list the CLI as a separate install ([quickstart](https://antigravity.google/docs/cli/)). No documented way to read the quota from the App alone was found.
+- **The week isn't a calendar week.** The Gemini group's `reset_time` was seven days after the first message following a full quota, and the group nobody had used had no `reset_time`.
 
 ## Decisions
 
@@ -56,7 +59,7 @@ Agreed with the owner while setting up the repo, on 2026-12-21:
 A named group in `~/.gemini/config/hooks.json`, on `Stop` and `PreInvocation`. Each time an agent finishes, on `Stop`:
 
 1. It reads the new usage from the transcript at `transcriptPath`, per model.
-2. It runs `agy usage --json` for the family's remaining quota.
+2. If the machine has `agy`, it runs `agy usage --json` for the family's remaining quota. A machine with only the App reports its tokens without the quota: the quota is shared, so any member's machine with `agy` reports it for everyone.
 3. It sends one row to Supabase: the member's device, the time, the model, the tokens and the remaining quota.
 4. If the member or the family crossed a threshold, it saves the warning on the machine.
 
@@ -69,6 +72,8 @@ The upload and `agy usage` run in a background process, so the agent doesn't wai
 A Bun script for all three systems. It adds its own group to `hooks.json` and nothing else, keeps a record and a backup the way nen's `apply.ts` does, and can remove its group. The device key is saved outside the repo, in the user's config folder. On the owner's machine it sits next to nen's own hooks without changing them.
 
 ### The database
+
+A week is the window that ends at a group's reported `reset_time`, so each group has its own, and it never assumes calendar weeks.
 
 - **members**: the four people, each tied to a Supabase Auth user who signs in with Google.
 - **devices**: each machine, with its key stored hashed.
@@ -91,20 +96,20 @@ Google sign-in through Supabase Auth. Three views:
 0. **Trials**, before the design is final:
    - done: whether a hook can tell it's under `agy -p`, and what an `errorMessage` does there
    - done, from the docs: which shell runs a hook's command on Windows and on macOS
-   - needs a Windows machine and a Mac: whether `agy usage --json` gives the same output on all three systems
-   - needs a machine with the App: whether its transcripts record tokens the way the CLI's do, and how it shows an `errorMessage`
+   - done on Linux and Windows: whether `agy usage --json` gives the same output. macOS waits for step 5
+   - moved to step 5: whether the App's transcripts record tokens the way the CLI's do, and how it shows an `errorMessage`. The docs say it reads the same `hooks.json` and passes hooks the same fields, but don't cover these two
 1. **The repo, with `/nen:kit`.**
 2. **The database**: tables, row-level security, the device function and the views, with tests.
 3. **The hook and its installer.**
 4. **The frontend on Vercel.**
-5. **A trial with the family**: the owner's WSL first, then one Windows machine and one Mac.
+5. **A trial with the family**: the owner's WSL first, then one Windows machine and one Mac, with the App on at least one of them.
 
 Steps 2 to 4 are one OpenSpec change each, applied with `/nen:orchestrate`.
 
 ## Open
 
 - **How members get Bun.** The hook and the installer run on Bun, which a member's machine may not have. Step 3 decides between asking each member to install it and shipping a compiled executable for each system.
-- **How the App shows a warning**, from the trial that needs it.
+- **How the App shows a warning**, from step 5.
 - **Supabase's GitHub integration** applies the schema on each push, so a merge would change the live database. It's off until step 2 decides.
 - **Model weights.** Antigravity doesn't publish what each model costs in quota. A proposal: public API prices as weights, checked against how `remaining_fraction` moves.
 - **The plan verdict's thresholds**, for moving up or down.
