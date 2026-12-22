@@ -7,7 +7,6 @@ alter default privileges for role postgres
     revoke execute on functions from public;
 
 create schema private;
-grant usage on schema private to authenticated;
 
 create table public.members (
     id uuid primary key default gen_random_uuid(),
@@ -53,6 +52,38 @@ after insert or update of email, email_confirmed_at on auth.users
 for each row
 when (new.email_confirmed_at is not null)
 execute function private.link_account();
+
+create function private.link_member()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    if tg_op = 'UPDATE' then
+        if old.user_id is not null and lower(old.email) = lower(new.email) then
+            return new;
+        end if;
+    end if;
+    new.user_id := (
+        select users.id
+        from auth.users
+        where lower(users.email) = lower(new.email)
+            and users.email_confirmed_at is not null
+            and not exists (
+                select from public.members as linked
+                where linked.user_id = users.id and linked.id <> new.id
+            )
+        limit 1
+    );
+    return new;
+end;
+$$;
+
+create trigger link_member
+before insert or update of email on public.members
+for each row
+execute function private.link_member();
 
 create function private.current_member_id()
 returns uuid
@@ -107,12 +138,18 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+    trimmed_name text := btrim(create_device_for.name, E' \t\r\n');
 begin
+    if coalesce(char_length(trimmed_name), 0) not between 1 and 100 then
+        raise exception 'A device name must have from 1 to 100 characters'
+            using errcode = '22023';
+    end if;
     device_key := 'afq_' || encode(extensions.gen_random_bytes(32), 'hex');
     insert into public.devices (member_id, name, key_hash)
     values (
         create_device_for.member_id,
-        create_device_for.name,
+        trimmed_name,
         private.hash_device_key(device_key)
     )
     returning devices.id into device_id;
