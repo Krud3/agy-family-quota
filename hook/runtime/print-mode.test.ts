@@ -42,8 +42,7 @@ function fakeReaders(
     async run(command) {
       calls.push(command.join(" "));
       if (platform === "darwin" && command[0] === "ps") {
-        const entry = find(Number(command.at(-1)));
-        return `${String(entry.ppid).padStart(5)} ${entry.argv.join(" ")}\n`;
+        return macPs(command, find(Number(command.at(-1))));
       }
       if (platform === "win32" && command.join(" ").includes("Win32_Process")) {
         return `${JSON.stringify(
@@ -61,6 +60,18 @@ function fakeReaders(
       throw new Error(`unexpected command ${command.join(" ")}`);
     },
   };
+}
+
+// On macOS a header takes the rest of its argument, commas included, so `ppid=,command=` is one column.
+function macPs(command: string[], { ppid, argv }: FakeProcess): string {
+  const columns = command
+    .filter((_, index) => command[index - 1] === "-o")
+    .flatMap((list) => list.replace(/=.*/, "").split(","));
+  const values: Record<string, string> = {
+    ppid: String(ppid).padStart(5),
+    command: argv.join(" "),
+  };
+  return `${columns.map((column) => values[column]).join(" ")}\n`;
 }
 
 function underShell(agy: string[], extra: Partial<FakeProcess> = {}) {
