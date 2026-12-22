@@ -15,6 +15,8 @@ const NAME = "agy-family-quota";
 
 const TIMEOUT_SECONDS = 10;
 
+const UTF8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+
 type JsonObject = Record<string, unknown>;
 
 export class InvalidHooksFile extends Error {
@@ -57,31 +59,32 @@ export async function removeHookGroup(path: string): Promise<boolean> {
 }
 
 async function load(path: string) {
-  const text = await readFile(path, "utf8").catch(ignore("ENOENT"));
-  if (text === undefined) return { text, hooks: {} as JsonObject };
+  const bytes = await readFile(path).catch(ignore("ENOENT"));
+  if (bytes === undefined) return { bytes, hooks: {} as JsonObject };
   let hooks: unknown;
   try {
-    hooks = JSON.parse(text);
+    hooks = JSON.parse(UTF8.decode(bytes));
   } catch {
     throw new InvalidHooksFile(path);
   }
   if (!isObject(hooks)) throw new InvalidHooksFile(path);
   const group = hooks[NAME];
   if (group !== undefined && !isObject(group)) throw new InvalidHooksFile(path);
-  return { text, hooks, group };
+  return { bytes, hooks, group };
 }
 
 async function save(
   path: string,
-  { text, hooks, group }: Awaited<ReturnType<typeof load>>,
+  { bytes, hooks }: Awaited<ReturnType<typeof load>>,
 ) {
   const target = await followLinks(path);
   const mode = (await stat(target).catch(ignore("ENOENT")))?.mode;
   await mkdir(dirname(target), { recursive: true });
-  if (text !== undefined && !group) {
-    await writeFile(`${path}.${NAME}-backup`, text, { flag: "wx", mode }).catch(
-      ignore("EEXIST"),
-    );
+  if (bytes !== undefined) {
+    await writeFile(`${path}.${NAME}-backup`, bytes, {
+      flag: "wx",
+      mode,
+    }).catch(ignore("EEXIST"));
   }
   const temporary = `${target}.${crypto.randomUUID()}.tmp`;
   try {

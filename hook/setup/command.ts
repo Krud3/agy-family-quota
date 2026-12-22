@@ -29,5 +29,12 @@ function quotePosix(path: string) {
 }
 
 function quoteWindows(path: string) {
+  // `call` parses the line a second time, which changes these even inside quotes.
+  const unsafe = /[%^]/.exec(path)?.[0];
+  if (unsafe) {
+    throw new Error(
+      `The hook can't run on Windows from a path that has ${unsafe}: ${path}`,
+    );
+  }
   return `"${path}"`;
 }
