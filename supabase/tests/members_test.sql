@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(37);
 
 insert into public.members (name, email) values
     ('eva', 'Eva@Example.com'),
@@ -138,7 +138,7 @@ select tests.sign_in('ana');
 select throws_ok(
     format('select * from private.create_device_for(%L, %L)', :'bob_id', 'laptop'),
     '42501',
-    'permission denied for function create_device_for',
+    'permission denied for schema private',
     'A member adds a device for someone else: refused'
 );
 
@@ -180,6 +180,94 @@ select results_eq(
     'Revoking a device twice keeps the first date'
 );
 select tests.sign_out();
+
+select tests.add_account('mia@example.com');
+select tests.add_account('noa@example.com');
+select tests.add_account('sol@example.com', confirmed => false);
+insert into public.members (name, email) values
+    ('mia', 'Mia@Example.com'),
+    ('noa', 'noa@example.com'),
+    ('sol', 'sol@example.com'),
+    ('tom', 'tom@example.com');
+select tests.sign_in('mia');
+select results_eq(
+    'select name from public.members where user_id = auth.uid()',
+    array['mia'],
+    'The member is added after the account: the account acts as that member, whatever the letter case'
+);
+select tests.sign_out();
+select results_eq(
+    $$select name from public.members
+    where name in ('mia', 'noa', 'sol', 'tom') and user_id is not null
+    order by name$$,
+    array['mia', 'noa'],
+    'The member is added after the account: of several added at once, only those with a confirmed account are linked'
+);
+
+select tests.add_account('eva.new@example.com');
+update public.members set email = 'eva.new@example.com' where name = 'eva';
+select tests.sign_in('eva.new');
+select results_eq(
+    'select name from public.members where user_id = auth.uid()',
+    array['eva'],
+    'The owner corrects an email: the account with the new email acts as the member'
+);
+select tests.sign_out();
+select tests.sign_in('eva');
+select is_empty(
+    'select id from public.members',
+    'The owner corrects an email: the account linked before no longer acts as the member'
+);
+select tests.sign_out();
+
+update public.members set email = 'nobody@example.com' where name = 'bob';
+select tests.sign_in('bob');
+select is_empty(
+    'select id from public.members',
+    'The owner corrects an email: with no account for the new one, the account linked before loses access too'
+);
+select tests.sign_out();
+
+update public.members set email = 'LEO@example.com' where name = 'leo';
+select isnt(
+    (select user_id from public.members where name = 'leo'),
+    null,
+    'Changing only the letter case of an email keeps the link, even if the account has another email by now'
+);
+select lives_ok(
+    $$update public.members set email = 'DAN@example.com' where name = 'dan'$$,
+    'An email whose account is linked to another member is accepted, without linking it twice'
+);
+
+select tests.sign_in('ana');
+select throws_ok(
+    format('select * from public.create_device(%L)', invalid.name),
+    '22023',
+    'A device name must have from 1 to 100 characters',
+    'A device name that isn''t valid: refused when it is ' || invalid.what
+)
+from (
+    values
+        (1, '', 'empty'),
+        (2, '   ', 'only spaces'),
+        (3, null, 'null'),
+        (4, repeat('x', 101), 'longer than 100 characters')
+) as invalid (position, name, what)
+order by invalid.position;
+select device_id as long_device_id
+from public.create_device('  ' || repeat('x', 100) || '  ') \gset
+select results_eq(
+    format('select name from public.devices where id = %L', :'long_device_id'),
+    array[repeat('x', 100)],
+    'A device name of 100 characters is accepted, without the spaces around it'
+);
+select tests.sign_out();
+select throws_ok(
+    format('select * from private.create_device_for(%L, %L)', :'ana_id', ''),
+    '22023',
+    'A device name must have from 1 to 100 characters',
+    'A device name that isn''t valid: refused in the owner''s operation too'
+);
 
 select * from finish();
 rollback;
