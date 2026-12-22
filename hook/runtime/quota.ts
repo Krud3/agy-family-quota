@@ -1,13 +1,5 @@
 import { existsSync } from "node:fs";
-
-type Limit = {
-  group: "gemini" | "claude_gpt";
-  window: "weekly" | "5h";
-  remaining: number;
-  resets_at?: string;
-};
-
-export type Quota = { read_at: string; limits: Limit[] };
+import type { Quota, QuotaLimit } from "./store.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -106,7 +98,7 @@ function parseLimits(output: string) {
     .flatMap((bucket) => toLimit(bucket) ?? []);
 }
 
-function toLimit(bucket: unknown): Limit | undefined {
+function toLimit(bucket: unknown): QuotaLimit | undefined {
   const id = field(bucket, "id");
   const window = field(bucket, "window");
   const resetsAt = field(bucket, "reset_time");
