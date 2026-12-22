@@ -164,17 +164,23 @@ Accepting takes the same lock as reports, then checks that `points / 100` fits i
 
 1. Delete the rows whose condition no longer holds.
 2. Insert the ones that hold and aren't there, with this report's id. When 80% and 100% are crossed together, the 80% row is stored without a report id, so it isn't returned.
-3. Return the rows with this report's id. A repeated report skips storing and goes straight here, so a lost answer can be asked for again.
+3. Return the rows with this report's id. A repeated report skips storing and goes straight here, so a lost answer can be asked for again, with the current figures.
 
 The answer: `{"warnings": [{"group": "gemini", "kind": "share_80", "used": 0.21, "share": 0.25}, {"group": "gemini", "kind": "family_15", "remaining": 0.14}]}`. The hook writes the text.
+
+Known limits, accepted because each takes a lost answer or a repeated id, and `week_shares` still shows the state:
+
+- A repeated report doesn't get its warning back once the week has ended, or once the condition ended and another report removed the row.
+- If a lost answer carried the 100% warning and a gift then leaves the member between 80% and 100%, the 80% one isn't given.
+- If two devices of one member send the same `report_id`, both get the first one's warnings.
 
 ### Months
 
 Months follow `America/Bogota`, from `private.family_time_zone()`.
 
-- `month_members`: `month`, `member_id`, `name`, `cost_share`, `points_given`, `points_received`. A month appears once it has any use. A gift counts in the month it was accepted.
-- `month_weeks`: `month`, `quota_group`, `weeks`, `weeks_at_limit`, `peak_used`. A week counts in the month it ended.
-- `month_verdicts`: `month`, `verdict`. In this order: `not_enough_data` when no group has two finished weeks, `move_up` when a group reached the limit in two or more, `move_down` when no week of either group used more than 20%, and otherwise `stay`.
+- `month_members`: `month`, `member_id`, `name`, `cost_share`, `points_given`, `points_received`. `month` is the date of its first day. A month appears once it has any use. The family's cost includes the use of members who left, who have no row. A gift counts in the month it was accepted.
+- `month_weeks`: `month`, `quota_group`, `weeks`, `weeks_at_limit`, `peak_used`. A week counts in the month it ended, which is when Google cut it short if it did. A week nobody read the quota in isn't counted, since nothing is known about it. `peak_used` is 1 minus the lowest `remaining` read in any of its weeks.
+- `month_verdicts`: `month`, `verdict`, for each month with any use or finished week, the current one included. In this order: `not_enough_data` when no group has two finished weeks, `move_up` when a group reached the limit in two or more, `move_down` when no week of either group used more than 20%, and otherwise `stay`.
 
 ### Checks in CI
 
