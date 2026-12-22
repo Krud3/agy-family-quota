@@ -54,7 +54,7 @@
   - touches: web/src/entities/member/**, web/src/pages/sign-in/**, web/src/app/entry/dev-sign-in.ts, web/src/app/entry/dev-sign-in.test.ts
   - after: 2.4
   - scenarios: web-access › Signing in; web-access › A sign-in that didn't finish; web-access › Returning later; web-access › An account the family doesn't know; web-access › Using another account; web-access › The check itself fails; web-access › The session ends elsewhere
-- [ ] 3.2 `entities/week` and `pages/week`
+- [x] 3.2 `entities/week` and `pages/week`
   - type: tdd
   - model: sonnet
   - effort: medium
