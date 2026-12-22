@@ -35,7 +35,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
   - after: 2.1
   - scenarios: weekly-shares › A week starts; weekly-shares › An unused quota; weekly-shares › Small differences in the reset time; weekly-shares › Google resets early; weekly-shares › The groups reset at different times; weekly-shares › Two members used the group; weekly-shares › A member who used nothing; weekly-shares › Use from the week before; weekly-shares › Use reported after the fact; weekly-shares › The quota is used but nobody reported tokens; weekly-shares › Four members and no gifts; weekly-shares › With an accepted gift; weekly-shares › Near the share; weekly-shares › At the share; weekly-shares › Below both; weekly-shares › The 5-hour limit; weekly-shares › The reset time has passed; family-members › A member reads the family's use; family-members › Use reported before revoking
 
-- [ ] 3.2 Asking for, answering and canceling gifts
+- [x] 3.2 Asking for, answering and canceling gifts
   - type: tdd
   - model: opus
   - effort: medium
