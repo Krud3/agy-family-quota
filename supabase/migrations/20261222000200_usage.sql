@@ -279,6 +279,13 @@ begin
             "group" text, "window" text, remaining numeric, resets_at timestamptz
         )
     loop
+        if reading."window" = 'weekly' and reading.remaining < 1 and reading.resets_at is not null then
+            perform private.open_week(reading."group", reading.resets_at);
+        end if;
+
+        -- A reading belongs to a week by its time, so this one would count in the week after its own.
+        continue when reading.resets_at <= reading_time;
+
         select * into latest
         from public.quota_snapshots
         where quota_snapshots.quota_group = reading."group"
@@ -312,10 +319,6 @@ begin
             set device_id = excluded.device_id,
                 remaining = excluded.remaining,
                 resets_at = excluded.resets_at;
-        end if;
-
-        if reading."window" = 'weekly' and reading.remaining < 1 and reading.resets_at is not null then
-            perform private.open_week(reading."group", reading.resets_at);
         end if;
     end loop;
 end;
