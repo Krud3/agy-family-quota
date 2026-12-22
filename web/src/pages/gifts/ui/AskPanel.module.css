@@ -1,0 +1,11 @@
+.panel {
+  flex: 1 1 var(--width-column-side);
+  align-self: flex-start;
+  max-width: var(--width-side-max);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-14);
+}

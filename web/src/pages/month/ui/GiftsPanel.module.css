@@ -1,0 +1,30 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: var(--space-10) 0;
+  text-align: right;
+}
+
+.table thead th {
+  color: var(--color-text-soft);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+}
+
+.table tbody tr {
+  border-top: var(--border-line);
+}
+
+.table tbody th,
+.table tbody th > span {
+  font-weight: var(--font-weight-regular);
+}
+
+.table th:first-child {
+  text-align: left;
+}

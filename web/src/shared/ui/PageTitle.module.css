@@ -1,0 +1,19 @@
+.title,
+.intro {
+  text-shadow: var(--shadow-halo);
+}
+
+.title {
+  max-width: var(--measure-title);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-title);
+  letter-spacing: var(--letter-spacing-title);
+  line-height: var(--line-height-title);
+  text-wrap: balance;
+}
+
+.intro {
+  max-width: var(--measure-prose);
+  margin: var(--space-6) 0 var(--space-32);
+  color: var(--color-text-soft);
+}

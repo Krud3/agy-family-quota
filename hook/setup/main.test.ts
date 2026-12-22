@@ -1086,7 +1086,7 @@ test("The saved data: removing deletes it, and says how many reports were waitin
 
   expect(code).toBe(0);
   expect(output).toContain("2 reports were waiting to be sent.");
-  expect(output).toContain("supabase/README.md");
+  expect(output).toContain("revoke it in Devices, on the family's page");
   expect(existsSync(folder)).toBe(false);
   expect(existsSync(neighbour)).toBe(true);
   expect(hooks()).toEqual({ notify: NOTIFY });

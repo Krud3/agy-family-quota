@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Family quota</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:wght@400&family=Google+Sans+Flex:opsz,wght@8..144,400..700&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="color-scheme: {{scheme}}; --bg: light-dark(#ffffff,#121317); --panel: light-dark(#f8f9fc,#18191d); --field: light-dark(#ffffff,#212226); --ink: light-dark(#121317,#f8f9fc); --soft: light-dark(#45474d,#b2bbc5); --line: light-dark(#e1e6ec,#2f3034); --blue: #3279f9; --track: light-dark(#dbe6fb,#263756); --amber: light-dark(#f29900,#fdd663); --red: light-dark(#d93025,#f28b82); --btn: light-dark(#121317,#f8f9fc); --onbtn: light-dark(#ffffff,#121317); --tab: light-dark(#eff2f7,#2f3034); --inv: light-dark(#121317,#212226); background: var(--bg); color: var(--ink); font-family: 'Google Sans Flex', 'Google Sans', system-ui, sans-serif; font-size: 16px; line-height: 1.45; min-height: 100vh; box-sizing: border-box; position: relative">
+
+<sc-if value="{{isSignIn}}" hint-placeholder-val="{{false}}">
+<div style="position: relative; min-height: 100vh; overflow: hidden">
+<canvas aria-hidden="true" ref="{{skyRef}}" style="position: absolute; inset: 0; width: 100%; height: 100%"></canvas>
+<main style="max-width: 480px; position: relative; margin: 0 auto; padding: 170px 20px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 22px">
+<h1 style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0; font-size: clamp(46px, 6vw, 64px); line-height: 1; letter-spacing: -2px; font-weight: 450">{{t.app}}</h1>
+<p style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0; color: var(--soft); font-size: 18px; max-width: 34ch">{{t.intro}}</p>
+<sc-if value="{{isStranger}}" hint-placeholder-val="{{false}}">
+<div style="background: var(--panel); border-radius: 24px; padding: 20px"><strong style="font-weight: 500">{{t.strangerTitle}}</strong><div style="color: var(--soft); margin-top: 4px">{{t.strangerText}}</div></div>
+</sc-if>
+<button type="button" onClick="{{signIn}}" style="min-height: 52px; padding: 0 28px; border: 0; border-radius: 9999px; background: var(--btn); color: var(--onbtn); font: inherit; font-weight: 500; cursor: pointer">{{signInLabel}}</button>
+<div style="display: flex; gap: 4px">
+<sc-for list="{{langs}}" as="l" hint-placeholder-count="2"><button type="button" onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); min-height: 44px; padding: 0 12px; border: 0; background: none; color: {{l.color}}; font: inherit; font-weight: {{l.weight}}; cursor: pointer">{{l.name}}</button></sc-for>
+<button type="button" onClick="{{flipTheme}}" aria-label="{{themeLabel}}" title="{{themeLabel}}" style="width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: var(--soft); font: inherit; cursor: pointer"><sc-if value="{{isDark}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin: 0 auto"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1"></path></svg></sc-if><sc-if value="{{isLight}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin: 0 auto"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"></path></svg></sc-if></button>
+</div>
+</main>
+</div>
+</sc-if>
+
+<sc-if value="{{isApp}}" hint-placeholder-val="{{true}}">
+<canvas aria-hidden="true" ref="{{pageRef}}" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none"></canvas>
+<header style="position: relative; background: var(--bg); border-bottom: 1px solid var(--line)">
+<div style="max-width: 1120px; margin: 0 auto; padding: 10px 20px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px">
+<div style="display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 18px; letter-spacing: -0.1px; flex: 1 1 auto"><img src="/_blob/6a7025e17f7c43445809f82b1c39794f" alt="Google Antigravity" width="30" height="30" style="width: 30px; height: 30px; margin-left: -4px">{{t.app}}</div>
+<div style="display: flex; align-items: center; gap: 2px">
+<button type="button" onClick="{{flipLang}}" aria-label="{{langLabel}}" title="{{langLabel}}" style="width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: var(--soft); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer">{{langCode}}</button>
+<button type="button" onClick="{{flipTheme}}" aria-label="{{themeLabel}}" title="{{themeLabel}}" style="width: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 9999px; background: none; color: var(--soft); font: inherit; cursor: pointer"><sc-if value="{{isDark}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin: 0 auto"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v1.5M12 19.5V21M3 12h1.5M19.5 12H21M5.6 5.6l1.1 1.1M17.3 17.3l1.1 1.1M18.4 5.6l-1.1 1.1M6.7 17.3l-1.1 1.1"></path></svg></sc-if><sc-if value="{{isLight}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin: 0 auto"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"></path></svg></sc-if></button>
+<button type="button" onClick="{{signOut}}" style="min-height: 44px; padding: 0 0 0 12px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 15px; cursor: pointer">{{t.signOut}}</button>
+</div>
+<nav aria-label="{{t.views}}" style="flex: 1 1 100%; min-width: 0; display: flex; gap: 2px; margin-left: calc(-1 * clamp(9px, 3.2vw, 14px)); overflow-x: auto">
+<sc-for list="{{tabs}}" as="tab" hint-placeholder-count="4">
+<button type="button" onClick="{{tab.pick}}" aria-current="{{tab.current}}" style="flex: none; min-height: 44px; padding: 0 clamp(9px, 3.2vw, 14px); border: 0; border-radius: 9999px; background: {{tab.line}}; color: {{tab.color}}; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap">{{tab.name}}<sc-if value="{{tab.badge}}" hint-placeholder-val="{{false}}"><span style="margin-left: 6px; display: inline-block; min-width: 20px; border-radius: 10px; background: var(--btn); color: var(--onbtn); font-size: 13px; line-height: 20px; text-align: center">{{tab.badge}}</span></sc-if></button>
+</sc-for>
+</nav>
+</div>
+</header>
+
+<main style="position: relative; max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; box-sizing: border-box">
+
+<sc-if value="{{isLoading}}" hint-placeholder-val="{{false}}">
+<div role="status" style="max-width: 520px">
+<p style="margin: 0 0 20px; font-size: 20px; font-weight: 600">{{t.loading}}</p>
+<sc-for list="{{bones}}" as="b" hint-placeholder-count="4"><div aria-hidden="true" style="padding: 16px 0; border-bottom: 1px solid var(--line)"><div style="height: 14px; width: 96px; border-radius: 4px; background: var(--panel)"></div><div style="height: 14px; margin-top: 10px; border-radius: 4px; background: var(--panel)"></div></div></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isError}}" hint-placeholder-val="{{false}}">
+<div role="alert">
+<h1 style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 6px; font-size: clamp(34px, 5vw, 48px); line-height: 1.06; letter-spacing: -1.2px; font-weight: 450">{{t.errTitle}}</h1>
+<p style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 20px; color: var(--soft); max-width: 52ch">{{t.errText}}</p>
+<button type="button" onClick="{{retry}}" style="min-height: 46px; padding: 0 20px; border: 0; border-radius: 9999px; background: var(--btn); color: var(--onbtn); font: inherit; font-weight: 500; cursor: pointer">{{t.retry}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isWeek}}" hint-placeholder-val="{{true}}">
+<h1 style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 6px; font-size: clamp(34px, 5vw, 48px); line-height: 1.06; letter-spacing: -1.2px; font-weight: 450; max-width: 24ch; text-wrap: balance">{{headline}}</h1>
+<p style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 32px; color: var(--soft)">{{subline}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<section style="background: var(--panel); border-radius: 24px; padding: 24px clamp(16px, 2vw, 24px); box-sizing: border-box; flex: 1 1 340px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 16px; border-bottom: 1px solid var(--line); padding-bottom: 10px">
+<h2 style="margin: 0; font-size: 22px; letter-spacing: -0.2px; font-weight: 500">{{g.name}}</h2>
+<div><span style="font-size: 32px; letter-spacing: -0.6px; font-weight: 450">{{g.left}}</span> <span style="margin-left: 3px; color: var(--soft)">{{g.leftLabel}}</span></div>
+</div>
+<div style="padding: 10px 0 4px; color: var(--soft); font-size: 15px">{{g.reset}}</div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="4">
+<div style="padding: 14px 0; border-bottom: 1px solid var(--line)">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px">
+<div style="font-weight: {{r.weight}}">{{r.name}}<sc-if value="{{r.status}}" hint-placeholder-val="{{false}}"><span style="margin-left: 10px; font-weight: 500; font-size: 14px; white-space: nowrap"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style="margin-right: 5px; vertical-align: -1px; fill: {{r.fill}}"><path d="{{r.icon}}"></path></svg>{{r.status}}</span></sc-if></div>
+<div style="font-variant-numeric: tabular-nums"><strong>{{r.used}}</strong> <span style="color: var(--soft)">{{r.of}}</span></div>
+</div>
+<div role="img" aria-label="{{r.aria}}" title="{{r.aria}}" style="position: relative; height: 14px; margin-top: 8px">
+<div style="position: absolute; left: 0; top: 0; height: 14px; width: {{r.shareW}}; background: var(--track); border-radius: 0 4px 4px 0"></div>
+<div style="position: absolute; left: 0; top: 0; height: 14px; width: {{r.usedW}}; background: {{r.fill}}; border-radius: 0 4px 4px 0"></div>
+<div style="position: absolute; left: {{r.shareW}}; top: -3px; height: 20px; width: 2px; margin-left: -1px; background: var(--ink)"></div>
+</div>
+<sc-if value="{{r.gift}}" hint-placeholder-val="{{false}}"><div style="margin-top: 6px; color: var(--soft); font-size: 14px">{{r.gift}}</div></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{g.isEmpty}}" hint-placeholder-val="{{false}}"><p style="margin: 20px 0; max-width: 46ch">{{t.emptyWeek}}</p></sc-if>
+<div style="padding-top: 14px; font-size: 15px; color: var(--soft)">{{g.fiveHour}}</div>
+</section>
+</sc-for>
+</div>
+<p style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 28px 0 0; color: var(--soft); font-size: 15px; max-width: 72ch">{{t.key}}</p>
+</sc-if>
+
+<sc-if value="{{isGifts}}" hint-placeholder-val="{{false}}">
+<h1 style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 6px; font-size: clamp(34px, 5vw, 48px); line-height: 1.06; letter-spacing: -1.2px; font-weight: 450">{{t.gifts}}</h1>
+<p style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 32px; color: var(--soft); max-width: 62ch">{{t.giftsIntro}}</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="background: var(--panel); border-radius: 24px; padding: 24px clamp(16px, 2vw, 24px); box-sizing: border-box; flex: 2 1 340px; min-width: 0">
+<h2 style="margin: 0; font-size: 22px; letter-spacing: -0.2px; font-weight: 500; border-bottom: 1px solid var(--line); padding-bottom: 10px">{{t.open}}</h2>
+<sc-for list="{{openGifts}}" as="q" hint-placeholder-count="2">
+<div style="padding: 16px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div style="flex: 1 1 240px"><div style="font-weight: 600">{{q.title}}</div><div style="color: var(--soft); font-size: 15px">{{q.note}}</div></div>
+<div style="display: flex; gap: 8px">
+<sc-if value="{{q.isIn}}" hint-placeholder-val="{{true}}">
+<button type="button" onClick="{{q.decline}}" style="min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 9999px; background: var(--field); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer">{{t.decline}}</button>
+<button type="button" onClick="{{q.accept}}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 9999px; background: var(--btn); color: var(--onbtn); font: inherit; font-weight: 500; cursor: pointer">{{q.acceptLabel}}</button>
+</sc-if>
+<sc-if value="{{q.isOut}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{q.cancel}}" style="min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 9999px; background: var(--field); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer">{{t.cancel}}</button></sc-if>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{noOpen}}" hint-placeholder-val="{{false}}"><p style="color: var(--soft)">{{t.noOpen}}</p></sc-if>
+<h2 style="margin: 40px 0 0; font-size: 22px; letter-spacing: -0.2px; font-weight: 500; border-bottom: 1px solid var(--line); padding-bottom: 10px">{{t.closed}}</h2>
+<sc-for list="{{closedGifts}}" as="q" hint-placeholder-count="1">
+<div style="padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px"><span>{{q.title}}</span><span style="color: var(--soft)">{{q.result}}</span></div>
+</sc-for>
+</section>
+<section style="flex: 1 1 300px; max-width: 420px; min-width: 0; align-self: flex-start; background: var(--panel); border-radius: 24px; padding: 22px; box-sizing: border-box">
+<h2 style="margin: 0 0 16px; font-size: 22px; letter-spacing: -0.2px; font-weight: 500">{{t.ask}}</h2>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<label for="who" style="font-weight: 600">{{t.who}}<select id="who" value="{{form.who}}" onChange="{{setWho}}" style="display: block; width: 100%; min-height: 46px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; font-weight: 400"><sc-for list="{{others}}" as="o" hint-placeholder-count="3"><option value="{{o.id}}">{{o.label}}</option></sc-for></select></label>
+<label for="grp" style="font-weight: 600">{{t.of}}<select id="grp" value="{{form.g}}" onChange="{{setGroup}}" style="display: block; width: 100%; min-height: 46px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; font-weight: 400"><option value="gem">Gemini</option><option value="cla">{{t.claude}}</option></select></label>
+<label for="pts" style="font-weight: 600">{{t.points}}<input id="pts" type="number" min="1" max="25" value="{{form.n}}" onChange="{{setPoints}}" style="display: block; width: 100%; box-sizing: border-box; min-height: 46px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; font-weight: 400"></label>
+<sc-if value="{{formError}}" hint-placeholder-val="{{false}}"><div role="alert" style="font-size: 15px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style="margin-right: 6px; vertical-align: -1px; fill: var(--red)"><path d="M6 0 12 12H0Z"></path></svg>{{formError}}</div></sc-if>
+<button type="button" onClick="{{askGift}}" style="min-height: 46px; border: 0; border-radius: 9999px; background: var(--btn); color: var(--onbtn); font: inherit; font-weight: 500; cursor: pointer">{{t.send}}</button>
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isMonth}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; margin-bottom: 28px">
+<h1 style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0; font-size: clamp(34px, 5vw, 48px); line-height: 1.06; letter-spacing: -1.2px; font-weight: 450">{{m.name}}</h1>
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{prevMonth}}" disabled="{{m.isFirst}}" style="min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 9999px; background: var(--field); color: var(--ink); opacity: {{m.prevOp}}; font: inherit; font-weight: 500; cursor: pointer">{{t.prev}}</button>
+<button type="button" onClick="{{nextMonth}}" disabled="{{m.isLast}}" style="min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 9999px; background: var(--field); color: var(--ink); opacity: {{m.nextOp}}; font: inherit; font-weight: 500; cursor: pointer">{{t.next}}</button>
+</div>
+</div>
+<section style="background: var(--inv); color: #f8f9fc; border-radius: 36px; padding: 36px 32px; margin-bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 20px; overflow: hidden">
+<div style="flex: 999 1 300px; min-width: 0">
+<div style="font-size: clamp(28px, 4vw, 40px); line-height: 1.1; font-weight: 450; letter-spacing: -0.9px; max-width: 18ch">{{m.verdict}}</div>
+<div style="margin-top: 10px; max-width: 44ch">{{m.why}}</div>
+</div>
+<canvas aria-hidden="true" ref="{{verdictRef}}" style="flex: 1 1 320px; min-width: 0; width: 100%; height: 170px; margin: -36px -32px -36px 0"></canvas>
+</section>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="background: var(--panel); border-radius: 24px; padding: 24px clamp(16px, 2vw, 24px); box-sizing: border-box; flex: 2 1 340px; min-width: 0">
+<h2 style="margin: 0; font-size: 22px; letter-spacing: -0.2px; font-weight: 500; border-bottom: 1px solid var(--line); padding-bottom: 10px">{{t.whoUsed}}</h2>
+<sc-for list="{{m.rows}}" as="r" hint-placeholder-count="4">
+<div style="padding: 14px 0; border-bottom: 1px solid var(--line)">
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: {{r.weight}}">{{r.name}}<span style="margin-left: 10px; color: var(--soft); font-weight: 400; font-size: 14px">{{r.tag}}</span></span><strong style="font-variant-numeric: tabular-nums">{{r.pct}}</strong></div>
+<div role="img" aria-label="{{r.aria}}" title="{{r.aria}}" style="height: 14px; margin-top: 8px"><div style="height: 14px; width: {{r.w}}; background: var(--blue); border-radius: 0 4px 4px 0"></div></div>
+</div>
+</sc-for>
+</section>
+<div style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<section style="background: var(--panel); border-radius: 24px; padding: 24px clamp(16px, 2vw, 24px); box-sizing: border-box; ">
+<h2 style="margin: 0; font-size: 22px; letter-spacing: -0.2px; font-weight: 500; border-bottom: 1px solid var(--line); padding-bottom: 10px">{{t.pointsGifted}}</h2>
+<table style="width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums">
+<thead><tr style="color: var(--soft); font-size: 14px"><th style="text-align: left; font-weight: 500; padding: 10px 0">{{t.member}}</th><th style="text-align: right; font-weight: 500">{{t.gave}}</th><th style="text-align: right; font-weight: 500">{{t.got}}</th></tr></thead>
+<tbody><sc-for list="{{m.rows}}" as="r" hint-placeholder-count="4"><tr style="border-top: 1px solid var(--line)"><td style="padding: 10px 0">{{r.name}}</td><td style="text-align: right">{{r.gave}}</td><td style="text-align: right">{{r.got}}</td></tr></sc-for></tbody>
+</table>
+</section>
+<section style="background: var(--panel); border-radius: 24px; padding: 24px clamp(16px, 2vw, 24px); box-sizing: border-box; ">
+<h2 style="margin: 0; font-size: 22px; letter-spacing: -0.2px; font-weight: 500; border-bottom: 1px solid var(--line); padding-bottom: 10px">{{t.limitWeeks}}</h2>
+<sc-for list="{{m.weeks}}" as="w" hint-placeholder-count="2"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line)"><span>{{w.name}}</span><strong>{{w.text}}</strong></div></sc-for>
+</section>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isDevices}}" hint-placeholder-val="{{false}}">
+<h1 style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 6px; font-size: clamp(34px, 5vw, 48px); line-height: 1.06; letter-spacing: -1.2px; font-weight: 450">{{t.devices}}</h1>
+<p style="text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 12px var(--bg), 0 0 12px var(--bg); margin: 0 0 32px; color: var(--soft); max-width: 62ch">{{t.devicesIntro}}</p>
+<sc-if value="{{newKey}}" hint-placeholder-val="{{false}}">
+<section style="background: var(--panel); border-radius: 24px; padding: 24px; margin-bottom: 40px">
+<h2 style="margin: 0 0 4px; font-size: 22px; letter-spacing: -0.2px; font-weight: 500">{{keyTitle}}</h2>
+<p style="margin: 0 0 16px; max-width: 62ch">{{t.keyOnce}}</p>
+<sc-for list="{{installer}}" as="i" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line)"><span style="flex: 0 0 150px; font-weight: 600">{{i.name}}</span><code style="font-family: 'Google Sans Code', ui-monospace, monospace; flex: 1 1 240px; min-width: 0; font-size: 15px; overflow-wrap: anywhere">{{i.value}}</code><button type="button" onClick="{{i.copy}}" style="min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9999px; background: var(--bg); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer">{{i.label}}</button></div>
+</sc-for>
+<button type="button" onClick="{{hideKey}}" style="margin-top: 16px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 9999px; background: var(--btn); color: var(--onbtn); font: inherit; font-weight: 500; cursor: pointer">{{t.saved}}</button>
+</section>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<section style="background: var(--panel); border-radius: 24px; padding: 24px clamp(16px, 2vw, 24px); box-sizing: border-box; flex: 2 1 340px; min-width: 0">
+<h2 style="margin: 0; font-size: 22px; letter-spacing: -0.2px; font-weight: 500; border-bottom: 1px solid var(--line); padding-bottom: 10px">{{t.active}}</h2>
+<sc-for list="{{devices}}" as="d" hint-placeholder-count="2">
+<div style="padding: 14px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px">
+<div style="flex: 1 1 150px"><div style="font-weight: 600">{{d.name}}</div><div style="color: var(--soft); font-size: 15px">{{d.note}}</div></div>
+<div style="display: flex; gap: 8px">
+<sc-if value="{{d.isAsking}}" hint-placeholder-val="{{false}}"><button type="button" onClick="{{d.keep}}" style="min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 9999px; background: var(--field); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer">{{t.keep}}</button><button type="button" onClick="{{d.revoke}}" style="min-height: 44px; padding: 0 20px; border: 0; border-radius: 9999px; background: light-dark(#b9281f,#f0655c); color: var(--onbtn); font: inherit; font-weight: 500; cursor: pointer">{{t.confirmRevoke}}</button></sc-if>
+<sc-if value="{{d.canRevoke}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{d.askRevoke}}" style="min-height: 44px; padding: 0 20px; border: 1px solid var(--line); border-radius: 9999px; background: var(--field); color: var(--ink); font: inherit; font-weight: 500; cursor: pointer">{{t.revoke}}</button></sc-if>
+</div>
+</div>
+</sc-for>
+</section>
+<section style="flex: 1 1 300px; max-width: 420px; min-width: 0; align-self: flex-start; background: var(--panel); border-radius: 24px; padding: 22px; box-sizing: border-box">
+<h2 style="margin: 0 0 16px; font-size: 22px; letter-spacing: -0.2px; font-weight: 500">{{t.add}}</h2>
+<label for="dev" style="font-weight: 600">{{t.devName}}<input id="dev" type="text" maxlength="100" placeholder="{{t.devHint}}" value="{{devName}}" onChange="{{setDev}}" style="display: block; width: 100%; box-sizing: border-box; min-height: 46px; margin-top: 6px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--field); color: var(--ink); font: inherit; font-weight: 400"></label>
+<button type="button" onClick="{{addDevice}}" style="margin-top: 14px; width: 100%; min-height: 46px; border: 0; border-radius: 9999px; background: var(--btn); color: var(--onbtn); font: inherit; font-weight: 500; cursor: pointer">{{t.create}}</button>
+</section>
+</div>
+</sc-if>
+
+</main>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["week","gifts","month","devices","signin","stranger"],"default":"week"},"lang":{"editor":"enum","options":["en","es"],"default":"en"},"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"data":{"editor":"enum","options":["normal","empty","loading","error"],"default":"normal"},"motion":{"editor":"enum","options":["full","still"],"default":"full"},"$preview":{"width":1280,"height":900}}'>
+const EN = {
+  app: 'Family quota', toDark: 'Switch to dark mode', toLight: 'Switch to light mode', tabs: { week: 'Week', gifts: 'Gifts', month: 'Month', devices: 'Devices' }, loading: 'Loading the quota', errTitle: 'The quota couldn’t be loaded', errText: 'Check your connection and try again.', retry: 'Try again', views: 'Views', signOut: 'Sign out', intro: 'How much of the shared Antigravity quota each of you uses, against a fair share.', google: 'Continue with Google', other: 'Use another account',
+  strangerTitle: 'This account isn’t in the family', strangerText: 'You signed in as visitor@example.com. Ask the family’s owner to add that email, or use another account.',
+  week: 'This week', gifts: 'Gifts', month: 'This month', devices: 'My devices', claude: 'Claude and GPT', you: 'you',
+  left: 'left for everyone', near: 'Near their share', past: 'Share used up', nearYou: 'Near your share', pastYou: 'Share used up',
+  key: 'Each bar is what someone used, and the mark is their share of the week. Going past it blocks nothing.',
+  emptyWeek: 'Nobody has used this group since its last reset. Its week starts with the first message.',
+  giftsIntro: 'Ask someone for part of their share, in points of the weekly limit. It counts only for the current week, once they accept.',
+  open: 'Waiting for an answer', closed: 'Closed this week', noOpen: 'No requests are waiting.', decline: 'Decline', cancel: 'Cancel', ask: 'Ask for points', who: 'From', of: 'Out of', points: 'Points, from 1 to 25', send: 'Send the request',
+  prev: 'Previous', next: 'Next', whoUsed: 'Who used the quota', pointsGifted: 'Points gifted', member: 'Member', gave: 'Gave', got: 'Received', limitWeeks: 'Weeks that ran out', most: 'used the most', least: 'used the least',
+  devicesIntro: 'Each machine reports what you use with its own key. Windows and WSL count as two machines.', active: 'Machines', add: 'Add a machine', devName: 'Name', devHint: 'Laptop, WSL', create: 'Create its key',
+  keyOnce: 'The installer asks for these three. Copy the device key now: it’s shown only this once.', address: 'Address', pub: 'Publishable key', dkey: 'Device key', copy: 'Copy', copied: 'Copied', saved: 'I’ve saved it', revoke: 'Revoke', keep: 'Keep it', confirmRevoke: 'Yes, revoke'
+};
+const ES = {
+  app: 'Cuota familiar', toDark: 'Cambiar a modo oscuro', toLight: 'Cambiar a modo claro', tabs: { week: 'Semana', gifts: 'Regalos', month: 'Mes', devices: 'Equipos' }, loading: 'Cargando la cuota', errTitle: 'No se pudo cargar la cuota', errText: 'Revisa tu conexión e intenta de nuevo.', retry: 'Intentar de nuevo', views: 'Vistas', signOut: 'Salir', intro: 'Cuánto usa cada uno de la cuota compartida de Antigravity, frente a una parte justa.', google: 'Continuar con Google', other: 'Usar otra cuenta',
+  strangerTitle: 'Esta cuenta no está en la familia', strangerText: 'Entraste como visitor@example.com. Pide a quien administra la familia que agregue ese correo, o usa otra cuenta.',
+  week: 'Esta semana', gifts: 'Regalos', month: 'Este mes', devices: 'Mis equipos', claude: 'Claude y GPT', you: 'tú',
+  left: 'disponible para todos', near: 'Cerca de su parte', past: 'Parte agotada', nearYou: 'Cerca de tu parte', pastYou: 'Parte agotada',
+  key: 'Cada barra es lo que alguien usó, y la marca es su parte de la semana. Pasarse no bloquea nada.',
+  emptyWeek: 'Nadie ha usado este grupo desde su último reinicio. Su semana empieza con el primer mensaje.',
+  giftsIntro: 'Pide a alguien una parte de lo suyo, en puntos del límite semanal. Solo cuenta para la semana actual, cuando lo acepte.',
+  open: 'Esperan respuesta', closed: 'Cerrados esta semana', noOpen: 'No hay solicitudes en espera.', decline: 'Rechazar', cancel: 'Cancelar', ask: 'Pedir puntos', who: 'A', of: 'De', points: 'Puntos, de 1 a 25', send: 'Enviar la solicitud',
+  prev: 'Anterior', next: 'Siguiente', whoUsed: 'Quién usó la cuota', pointsGifted: 'Puntos regalados', member: 'Miembro', gave: 'Dio', got: 'Recibió', limitWeeks: 'Semanas en que se agotó', most: 'quien más usó', least: 'quien menos usó',
+  devicesIntro: 'Cada equipo informa lo que usas con su propia clave. Windows y WSL cuentan como dos equipos.', active: 'Equipos', add: 'Agregar un equipo', devName: 'Nombre', devHint: 'Portátil, WSL', create: 'Crear su clave',
+  keyOnce: 'El instalador pide estos tres datos. Copia ya la clave del equipo: solo se muestra esta vez.', address: 'Dirección', pub: 'Clave publicable', dkey: 'Clave del equipo', copy: 'Copiar', copied: 'Copiada', saved: 'Ya la guardé', revoke: 'Revocar', keep: 'Conservar', confirmRevoke: 'Sí, revocar'
+};
+const TRICOLOR = [[44, 100, 237], [248, 66, 66], [255, 207, 3]];
+const BLUES = [[113, 137, 255], [48, 116, 249], [150, 120, 255]];
+const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+const wave = (x, y, t) => (Math.sin(x + t) + Math.sin(y * 1.3 - t * 0.8) + Math.sin((x + y) * 0.7 + t * 0.5)) / 3;
+const tint = (colors, k) => {
+  const [from, to, part] = k < 0.7 ? [colors[0], colors[1], k / 0.7] : [colors[1], colors[2], (k - 0.7) / 0.3];
+  return from.map((c, i) => Math.round(c + (to[i] - c) * part)).join(',');
+};
+class ParticleField {
+  constructor(canvas, options) {
+    this.canvas = canvas;
+    this.options = options;
+    this.ctx = canvas.getContext('2d');
+    this.calm = matchMedia('(prefers-reduced-motion: reduce)');
+    this.pointer = null;
+    this.time = 4;
+    this.visible = true;
+    this.onMove = (e) => {
+      const box = canvas.getBoundingClientRect();
+      const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      this.pointer = inside ? { x: ((e.clientX - box.left) * this.w) / box.width, y: ((e.clientY - box.top) * this.h) / box.height } : null;
+      this.wake();
+    };
+    this.onLeave = () => { this.pointer = null; };
+    this.onCalm = () => { this.pointer = null; this.draw(1); this.wake(); };
+    window.addEventListener('pointermove', this.onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', this.onLeave);
+    this.calm.addEventListener('change', this.onCalm);
+    this.sizes = new ResizeObserver(() => this.layout());
+    this.sizes.observe(canvas);
+    this.views = new IntersectionObserver(([entry]) => { this.visible = entry.isIntersecting; this.wake(); });
+    this.views.observe(canvas);
+    this.layout();
+  }
+  layout() {
+    const w = this.canvas.offsetWidth, h = this.canvas.offsetHeight;
+    if (!w || !h || (w === this.w && h === this.h)) return;
+    this.w = w;
+    this.h = h;
+    this.ratio = Math.min(devicePixelRatio || 1, 2);
+    this.canvas.width = w * this.ratio;
+    this.canvas.height = h * this.ratio;
+    let n = 20261222;
+    const random = () => (n = (n * 48271) % 2147483647) / 2147483647;
+    const gap = this.options.gap;
+    this.dots = [];
+    for (let y = -gap / 2; y < h + gap; y += gap)
+      for (let x = -gap / 2; x < w + gap; x += gap)
+        this.dots.push({ x: x + (random() - 0.5) * gap * 0.9, y: y + (random() - 0.5) * gap * 0.9, size: 0 });
+    this.ring = this.rest();
+    this.draw(1);
+    this.wake();
+  }
+  rest() {
+    const { x, y } = this.options.home;
+    return { x: this.w * x + Math.sin(this.time * 0.5) * this.w * 0.05, y: Math.min(this.h, 900) * y + Math.cos(this.time * 0.37) * 24 };
+  }
+  wake() {
+    if (this.frame || !this.visible || this.calm.matches || !this.dots) return;
+    if (this.options.still && !this.pointer) return;
+    this.last = performance.now();
+    this.frame = requestAnimationFrame((now) => this.step(now));
+  }
+  step(now) {
+    this.frame = 0;
+    const dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    this.last = now;
+    this.time += dt;
+    const goal = this.pointer ?? this.rest(), pull = 1 - Math.exp(-dt * (this.pointer ? 2.2 : 0.7));
+    this.ring.x += (goal.x - this.ring.x) * pull;
+    this.ring.y += (goal.y - this.ring.y) * pull;
+    this.draw(1 - Math.exp(-dt * 13));
+    if (!this.visible || this.calm.matches || (this.options.still && !this.pointer)) return;
+    this.frame = requestAnimationFrame((next) => this.step(next));
+  }
+  draw(ease) {
+    const { ctx, ring, time: t, options } = this;
+    if (!ring) return;
+    const colors = options.colors(), radius = Math.min(this.h, 900) * options.radius * (1 + Math.sin(t) * 0.16 + Math.cos(t * 3) * 0.08);
+    ctx.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    ctx.clearRect(0, 0, this.w, this.h);
+    ctx.lineCap = 'round';
+    for (const dot of this.dots) {
+      const x = dot.x + wave(dot.x * 0.012, dot.y * 0.012, t * 0.7) * 9, y = dot.y + wave(dot.y * 0.011, dot.x * 0.013, t * 0.6 + 5) * 9;
+      const dx = x - ring.x, dy = y - ring.y, far = Math.hypot(dx, dy) || 1;
+      const band = far < radius ? smooth(radius * 0.1, radius, far) : 1 - smooth(radius, radius * 1.7, far), near = band * band;
+      const ambient = 0.12 + 0.16 * (wave(dot.x * 0.006, dot.y * 0.007, t * 0.4) + 1) / 2;
+      dot.size += (ambient + near * 0.9 - dot.size) * ease;
+      const push = 1 + near * 0.16, px = ring.x + dx * push, py = ring.y + dy * push;
+      const angle = Math.atan2(dy, dx) + wave(dot.x * 0.03, dot.y * 0.03, t * 0.8) * 0.5;
+      const length = dot.size * options.dash, hue = (wave(dot.x * 0.0045 + 1, dot.y * 0.005, t * 0.35) + 1) / 2;
+      ctx.strokeStyle = `rgba(${tint(colors, smooth(0.25, 0.9, hue))},${(options.strength * (0.25 + 0.75 * Math.min(1, dot.size))).toFixed(2)})`;
+      ctx.lineWidth = 0.8 + dot.size * 1.9;
+      ctx.beginPath();
+      ctx.moveTo(px - Math.cos(angle) * length, py - Math.sin(angle) * length);
+      ctx.lineTo(px + Math.cos(angle) * length, py + Math.sin(angle) * length);
+      ctx.stroke();
+    }
+  }
+  stop() {
+    cancelAnimationFrame(this.frame);
+    window.removeEventListener('pointermove', this.onMove);
+    document.documentElement.removeEventListener('pointerleave', this.onLeave);
+    this.calm.removeEventListener('change', this.onCalm);
+    this.sizes.disconnect();
+    this.views.disconnect();
+  }
+}
+const PEOPLE = { ana: 'Ana', bruno: 'Bruno', carla: 'Carla', diego: 'Diego' };
+const USED = { gem: { ana: 24, bruno: 31, carla: 5, diego: 11 }, cla: { ana: 4, bruno: 9, carla: 0, diego: 9 } };
+const MONTHS = [
+  { en: 'November', es: 'Noviembre', use: [['bruno', 38], ['ana', 31], ['diego', 20], ['carla', 11]], gifts: { bruno: [0, 12], ana: [2, 0], diego: [0, 0], carla: [10, 0] }, weeks: [[4, 2], [4, 0]] },
+  { en: 'December so far', es: 'Diciembre hasta hoy', use: [['bruno', 44], ['ana', 29], ['diego', 19], ['carla', 8]], gifts: { bruno: [0, 5], ana: [0, 0], diego: [0, 0], carla: [5, 0] }, weeks: [[3, 1], [3, 0]] }
+];
+class Component extends DCLogic {
+  fields = {};
+  attach = (name, options) => (canvas) => {
+    this.fields[name]?.stop();
+    this.fields[name] = canvas && new ParticleField(canvas, { ...options, still: this.props.motion === 'still' });
+  };
+  theme = () => this.state.theme ?? this.props.theme ?? 'light';
+  themed = () => (this.theme() === 'dark' ? BLUES : TRICOLOR);
+  componentDidUpdate() { Object.values(this.fields).forEach((field) => field?.draw(1)); }
+  skyRef = this.attach('sky', { gap: 32, dash: 3.6, radius: 0.36, strength: 0.95, home: { x: 0.5, y: 0.42 }, colors: this.themed });
+  pageRef = this.attach('page', { gap: 32, dash: 3.4, radius: 0.24, strength: 0.6, home: { x: 0.8, y: 0.2 }, colors: this.themed });
+  verdictRef = this.attach('verdict', { gap: 17, dash: 3, radius: 0.34, strength: 1, home: { x: 0.66, y: 0.5 }, colors: () => TRICOLOR });
+  state = {
+    view: null, lang: null, theme: null, m: 1, err: '', newKey: '', devName: '', asking: null, copied: null, form: { who: 'carla', g: 'gem', n: '5' },
+    gifts: [
+      { id: 1, from: 'diego', to: 'ana', g: 'cla', n: 5, s: 'pending' },
+      { id: 2, from: 'ana', to: 'diego', g: 'gem', n: 4, s: 'pending' },
+      { id: 3, from: 'bruno', to: 'carla', g: 'gem', n: 5, s: 'accepted' }
+    ],
+    devices: [{ id: 1, name: 'Laptop, WSL', d: 3 }, { id: 2, name: 'Laptop, Windows', d: 4 }]
+  };
+  renderVals() {
+    const s = this.state, set = (x) => this.setState(x);
+    const lang = s.lang ?? this.props.lang ?? 'en', es = lang === 'es', t = es ? ES : EN;
+    const view = s.view ?? this.props.view ?? 'week', data = s.data ?? this.props.data, empty = data === 'empty', ready = data !== 'loading' && data !== 'error';
+    const G = { gem: 'Gemini', cla: t.claude }, pct = (n) => (es ? n + ' %' : n + '%');
+    const name = (p) => (p === 'ana' ? 'Ana (' + t.you + ')' : PEOPLE[p]);
+    const share = (p, g) => 25 + s.gifts.filter((x) => x.s === 'accepted' && x.g === g).reduce((a, x) => a + (x.from === p ? x.n : 0) - (x.to === p ? x.n : 0), 0);
+    const group = (g, resetText, five) => {
+      const isEmpty = empty && g === 'cla';
+      const total = Object.values(USED[g]).reduce((a, b) => a + b, 0);
+      const rows = isEmpty ? [] : Object.keys(PEOPLE).map((p) => {
+        const u = USED[g][p], sh = share(p, g), st = u > 0 && u >= sh ? 'past' : u >= sh * 0.8 && u > 0 ? 'near' : 'ok', d = sh - 25;
+        return {
+          name: name(p), weight: p === 'ana' ? 700 : 500, used: pct(u), of: (es ? 'de ' : 'of ') + pct(sh),
+          status: st === 'ok' ? '' : t[st + (p === 'ana' ? 'You' : '')], icon: st === 'past' ? 'M6 0A6 6 0 1 0 6 12 6 6 0 1 0 6 0Z' : 'M6 0 12 12H0Z',
+          fill: st === 'past' ? 'var(--red)' : st === 'near' ? 'var(--amber)' : 'var(--blue)', usedW: u / 0.4 + '%', shareW: sh / 0.4 + '%',
+          aria: es ? `${PEOPLE[p]}: usó ${pct(u)} de una parte de ${pct(sh)}` : `${PEOPLE[p]}: used ${pct(u)} of a ${pct(sh)} share`,
+          gift: d === 0 ? '' : es ? `${d > 0 ? 'Recibió' : 'Dio'} ${Math.abs(d)} puntos` : `${d > 0 ? 'Received' : 'Gave'} ${Math.abs(d)} points`
+        };
+      });
+      return { name: G[g], left: pct(isEmpty ? 100 : 100 - total), leftLabel: t.left, reset: isEmpty ? '' : resetText, rows, isEmpty, fiveHour: five };
+    };
+    const mine = share('ana', 'gem');
+    const open = s.gifts.filter((x) => x.s === 'pending' && (x.from === 'ana' || x.to === 'ana'));
+    const setGift = (id, st) => () => set({ gifts: s.gifts.map((x) => (x.id === id ? { ...x, s: st } : x)) });
+    const M = MONTHS[s.m], up = M.weeks[0][1] >= 2;
+    const isSignIn = view === 'signin' || view === 'stranger';
+    const f = s.form, copy = (k) => () => set({ copied: k });
+    return {
+      skyRef: this.skyRef, pageRef: this.pageRef, verdictRef: this.verdictRef, t, scheme: this.theme(), isDark: this.theme() === 'dark', isLight: this.theme() !== 'dark', themeLabel: this.theme() === 'dark' ? t.toLight : t.toDark,
+      langCode: es ? 'EN' : 'ES', langLabel: es ? 'Switch to English' : 'Cambiar a español', flipLang: () => set({ lang: es ? 'en' : 'es' }),
+      flipTheme: () => set({ theme: this.theme() === 'dark' ? 'light' : 'dark' }), isSignIn, isApp: !isSignIn, isStranger: view === 'stranger', signInLabel: view === 'stranger' ? t.other : t.google,
+      signIn: () => set({ view: 'week' }), signOut: () => set({ view: 'signin' }),
+      langs: [['en', 'English'], ['es', 'Español']].map(([c, n]) => ({ code: c.toUpperCase(), name: n, on: c === lang, color: c === lang ? 'var(--ink)' : 'var(--soft)', weight: c === lang ? 700 : 400, pick: () => set({ lang: c }) })),
+      tabs: ['week', 'gifts', 'month', 'devices'].map((v) => ({ name: t.tabs[v], pick: () => set({ view: v }), current: v === view ? 'page' : 'false', line: v === view ? 'var(--tab)' : 'transparent', color: v === view ? 'var(--ink)' : 'var(--soft)', badge: v === 'gifts' ? s.gifts.filter((x) => x.s === 'pending' && x.to === 'ana').length || '' : '' })),
+      isWeek: ready && view === 'week', isGifts: ready && view === 'gifts', isMonth: ready && view === 'month', isDevices: ready && view === 'devices',
+      isLoading: data === 'loading', isError: data === 'error', retry: () => set({ data: 'normal' }), bones: [1, 2, 3, 4],
+      headline: es ? `Usaste ${pct(24)} de Gemini, y tu parte es ${pct(mine)}` : `You’ve used ${pct(24)} of Gemini, and your share is ${pct(mine)}`,
+      subline: es ? 'Última lectura de la cuota, hace 12 minutos' : 'Quota last read 12 minutes ago',
+      groups: [
+        group('gem', es ? 'Se reinicia el lunes 28 de diciembre, 11:17 p. m.' : 'Resets Monday, December 28, 11:17 PM', es ? `Límite de 5 horas, compartido: queda ${pct(82)} hasta las 3:40 p. m.` : `5-hour limit, shared by all: ${pct(82)} left until 3:40 PM`),
+        group('cla', es ? 'Se reinicia el viernes 25 de diciembre, 9:40 a. m.' : 'Resets Friday, December 25, 9:40 AM', es ? `Límite de 5 horas, compartido: queda ${pct(100)}` : `5-hour limit, shared by all: ${pct(100)} left`)
+      ],
+      openGifts: open.map((x) => ({
+        isIn: x.to === 'ana', isOut: x.from === 'ana',
+        title: x.to === 'ana' ? (es ? `${PEOPLE[x.from]} te pide ${x.n} puntos de ${G[x.g]}` : `${PEOPLE[x.from]} asks you for ${x.n} points of ${G[x.g]}`) : (es ? `Le pediste a ${PEOPLE[x.to]} ${x.n} puntos de ${G[x.g]}` : `You asked ${PEOPLE[x.to]} for ${x.n} points of ${G[x.g]}`),
+        note: x.to === 'ana' ? (es ? `Te quedan ${share('ana', x.g) - USED[x.g].ana} puntos sin usar` : `You have ${share('ana', x.g) - USED[x.g].ana} points left unused`) : (es ? 'Aún no responde' : 'No answer yet'),
+        acceptLabel: es ? `Dar ${x.n} puntos` : `Give ${x.n} points`, accept: setGift(x.id, 'accepted'), decline: setGift(x.id, 'declined'), cancel: setGift(x.id, 'canceled')
+      })),
+      noOpen: open.length === 0,
+      closedGifts: s.gifts.filter((x) => x.s !== 'pending').map((x) => ({
+        title: es ? `${PEOPLE[x.to]} a ${PEOPLE[x.from]}: ${x.n} puntos de ${G[x.g]}` : `${PEOPLE[x.to]} to ${PEOPLE[x.from]}: ${x.n} points of ${G[x.g]}`,
+        result: es ? { accepted: 'Aceptado', declined: 'Rechazado', canceled: 'Cancelado' }[x.s] : { accepted: 'Accepted', declined: 'Declined', canceled: 'Canceled' }[x.s]
+      })),
+      form: f, formError: s.err, others: ['bruno', 'carla', 'diego'].map((p) => ({ id: p, label: PEOPLE[p] })),
+      setWho: (e) => set({ form: { ...f, who: e.target.value }, err: '' }), setGroup: (e) => set({ form: { ...f, g: e.target.value }, err: '' }), setPoints: (e) => set({ form: { ...f, n: e.target.value }, err: '' }),
+      askGift: () => {
+        const n = Number(f.n);
+        if (!Number.isInteger(n) || n < 1 || n > 25) return set({ err: es ? 'Pide entre 1 y 25 puntos.' : 'Ask for 1 to 25 points.' });
+        if (s.gifts.some((x) => x.s === 'pending' && x.from === 'ana' && x.to === f.who && x.g === f.g)) return set({ err: es ? `Ya tienes una solicitud en espera con ${PEOPLE[f.who]}.` : `You already have a request waiting with ${PEOPLE[f.who]}.` });
+        set({ err: '', gifts: [...s.gifts, { id: Date.now(), from: 'ana', to: f.who, g: f.g, n, s: 'pending' }] });
+      },
+      m: {
+        name: es ? M.es : M.en, isFirst: s.m === 0, isLast: s.m === 1, prevOp: s.m === 0 ? 0.4 : 1, nextOp: s.m === 1 ? 0.4 : 1,
+        verdict: up ? (es ? 'Les conviene un plan más grande' : 'A bigger plan would fit you better') : (es ? 'El plan es del tamaño correcto' : 'The plan is the right size'),
+        why: up ? (es ? 'Gemini se agotó en 2 de las 4 semanas que terminaron este mes.' : 'Gemini ran out in 2 of the 4 weeks that ended this month.') : (es ? 'Gemini se agotó en 1 de las 3 semanas que han terminado. Con 2 convendría uno más grande.' : 'Gemini ran out in 1 of the 3 weeks that have ended. With 2, a bigger one would make sense.'),
+        rows: M.use.map(([p, n], i) => ({ name: name(p), weight: p === 'ana' ? 700 : 500, pct: pct(n), w: n / 0.5 + '%', tag: i === 0 ? t.most : i === 3 ? t.least : '', aria: PEOPLE[p] + ': ' + pct(n), gave: M.gifts[p][0], got: M.gifts[p][1] })),
+        weeks: [['Gemini', M.weeks[0]], [t.claude, M.weeks[1]]].map(([n, w]) => ({ name: n, text: es ? `${w[1]} de ${w[0]}` : `${w[1]} of ${w[0]}` }))
+      },
+      prevMonth: () => set({ m: 0 }), nextMonth: () => set({ m: 1 }),
+      newKey: s.newKey, keyTitle: es ? `La clave de ${s.newKey}` : `The key for ${s.newKey}`, hideKey: () => set({ newKey: '', copied: null }),
+      installer: [['a', t.address, 'https://your-project.supabase.co'], ['p', t.pub, 'sb_publishable_sample'], ['d', t.dkey, 'afq_sample_shown_only_once']].map(([k, n, v]) => ({ name: n, value: v, copy: copy(k), label: s.copied === k ? t.copied : t.copy })),
+      devices: s.devices.map((d) => ({
+        name: d.name, note: s.asking === d.id ? (es ? 'Dejará de informar. Lo que ya informó se conserva.' : 'It will stop reporting. What it reported still counts.') : (es ? `Agregado el ${d.d} de diciembre` : `Added December ${d.d}`),
+        isAsking: s.asking === d.id, canRevoke: s.asking !== d.id, askRevoke: () => set({ asking: d.id }), keep: () => set({ asking: null }), revoke: () => set({ asking: null, devices: s.devices.filter((x) => x.id !== d.id) })
+      })),
+      devName: s.devName, setDev: (e) => set({ devName: e.target.value }),
+      addDevice: () => { const n = s.devName.trim(); if (n) set({ newKey: n, devName: '', copied: null, devices: [...s.devices, { id: Date.now(), name: n, d: 22 }] }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

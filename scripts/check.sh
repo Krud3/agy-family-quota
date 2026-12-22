@@ -34,5 +34,6 @@ step() {
 
 step "Lint" bun run lint
 step "Typecheck" bun run typecheck
-step "Build" bun run build
+step "Build" env VITE_SUPABASE_URL=https://sample.supabase.co \
+    VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_sample bun run build
 step "Test" scripts/dev/test.sh

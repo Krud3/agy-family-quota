@@ -14,7 +14,37 @@ const LAYERS: Record<Layer, string> = {
 };
 const EXCEPTIONS: string[] = [];
 const KNOWN_VIOLATIONS: string[] = [];
-const SHARED_GENERIC: string[] = [];
+const SHARED_GENERIC: string[] = [
+  "api/client",
+  "api/database.types",
+  "api/refused",
+  "brand/AntigravityIcon",
+  "brand/BrandImage",
+  "brand/GoogleIcon",
+  "i18n/LanguageSwitch",
+  "i18n/format",
+  "i18n/language",
+  "i18n/saved-choice",
+  "loading/Loading",
+  "loading/LoadingFailed",
+  "loading/texts",
+  "loading/use-load",
+  "particles/Particles",
+  "particles/field",
+  "routing/Link",
+  "routing/address",
+  "theme/LookSwitch",
+  "theme/look",
+  "ui/Bar",
+  "ui/Button",
+  "ui/ErrorMessage",
+  "ui/Field",
+  "ui/PageTitle",
+  "ui/Panel",
+  "ui/Row",
+  "ui/StatusMark",
+  "ui/shapes",
+];
 const SHARED_BUSINESS: string[] = [];
 const TSCONFIG = join(ROOT, "web/tsconfig.json");
 

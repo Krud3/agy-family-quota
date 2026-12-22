@@ -1,0 +1,42 @@
+.tabs {
+  display: flex;
+  flex: 1 1 100%;
+  min-width: 0;
+  gap: var(--space-2);
+  margin-left: calc(-1 * var(--space-tab-inline));
+  overflow-x: auto;
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--size-target);
+  padding: 0 var(--space-tab-inline);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-soft);
+  font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.tab[aria-current="page"] {
+  background: var(--color-tab-current);
+  color: var(--color-text);
+}
+
+/* Inside, since the scrolling row cuts off whatever is drawn around a tab. */
+.tab:focus-visible {
+  outline-offset: calc(-1 * var(--space-2));
+}
+
+.badge {
+  min-width: var(--size-badge);
+  margin-left: var(--space-6);
+  border-radius: var(--radius-badge);
+  background: var(--color-badge);
+  color: var(--color-on-badge);
+  font-size: var(--font-size-badge);
+  line-height: var(--size-badge);
+  text-align: center;
+}

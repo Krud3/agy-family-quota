@@ -1,0 +1,19 @@
+.sky,
+.page,
+.verdict {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  pointer-events: none;
+}
+
+.sky,
+.page {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
+.verdict {
+  height: var(--size-verdict-particles);
+}

@@ -462,7 +462,7 @@ async function remove(system: System): Promise<void> {
     );
   }
   print(
-    'The hook is removed. Its device key keeps working until the owner revokes it: "Revoke a device key" in supabase/README.md.\n',
+    "The hook is removed. Its device key keeps working until you revoke it in Devices, on the family's page.\n",
   );
 }
 

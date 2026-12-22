@@ -1,0 +1,36 @@
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-20);
+  margin-bottom: var(--space-16);
+  padding: var(--space-36) var(--space-32);
+  overflow: hidden;
+  border-radius: var(--radius-verdict);
+  background: var(--color-verdict);
+  color: var(--color-on-verdict);
+}
+
+.text {
+  flex: 999 1 var(--width-column-side);
+  min-width: 0;
+}
+
+.verdict {
+  max-width: var(--measure-verdict);
+  font-size: var(--font-size-verdict);
+  font-weight: var(--font-weight-title);
+  letter-spacing: var(--letter-spacing-verdict);
+  line-height: var(--line-height-verdict);
+}
+
+.reason {
+  max-width: var(--measure-verdict-reason);
+  margin-top: var(--space-10);
+}
+
+.particles {
+  flex: 1 1 var(--width-column);
+  margin: calc(-1 * var(--space-36)) calc(-1 * var(--space-32))
+    calc(-1 * var(--space-36)) 0;
+}

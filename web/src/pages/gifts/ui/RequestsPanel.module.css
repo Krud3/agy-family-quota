@@ -1,0 +1,26 @@
+.panel {
+  flex: 2 1 var(--width-column);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  margin: var(--space-16) 0;
+  color: var(--color-text-soft);
+}
+
+.closed {
+  margin-top: var(--space-40);
+}
+
+.result {
+  color: var(--color-text-soft);
+}
+
+.error {
+  margin-top: var(--space-8);
+}

@@ -1,0 +1,14 @@
+.panel {
+  flex: 1 1 var(--width-column-side);
+  align-self: flex-start;
+  max-width: var(--width-side-max);
+}
+
+.error {
+  margin-top: var(--space-6);
+}
+
+.create {
+  width: 100%;
+  margin-top: var(--space-14);
+}

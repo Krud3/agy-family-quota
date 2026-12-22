@@ -1,0 +1,40 @@
+.panel {
+  flex: 1 1 var(--width-column);
+}
+
+.figure {
+  font-size: var(--font-size-figure);
+  font-weight: var(--font-weight-title);
+  letter-spacing: var(--letter-spacing-figure);
+}
+
+.figureLabel {
+  color: var(--color-text-soft);
+}
+
+.figure + .figureLabel {
+  margin-left: var(--space-3);
+}
+
+.reset {
+  padding: var(--space-10) 0 var(--space-4);
+  color: var(--color-text-soft);
+  font-size: var(--font-size-small);
+}
+
+.members {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty {
+  max-width: var(--measure-note);
+  margin: var(--space-20) 0;
+}
+
+.fiveHour {
+  padding-top: var(--space-14);
+  color: var(--color-text-soft);
+  font-size: var(--font-size-small);
+}
