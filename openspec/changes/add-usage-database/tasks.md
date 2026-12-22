@@ -81,13 +81,13 @@ Every task with `resources: local-db` runs database tests, which reset the one l
   - after: —
   - verify: `grep -n 'step "Test"' scripts/check.*` shows the step calling `scripts/dev/test.sh` with no arguments, and `bash -n` accepts the file
 
-- [ ] 5.2 Setup guide for the owner: applying the migrations, adding the members, creating and revoking device keys, changing a price
+- [x] 5.2 Setup guide for the owner: applying the migrations, adding the members, creating and revoking device keys, changing a price
   - type: integration
   - touches: supabase/README.md, AGENTS.md
   - after: 4.2
   - verify: `supabase/README.md` has the exact commands of the design's Migration Plan and the SQL for each task, with no real email, key or project reference, and `AGENTS.md` names `--remote` as the flag that reaches the real project
 
-- [ ] 5.3 Bring the decision log up to date
+- [x] 5.3 Bring the decision log up to date
   - type: integration
   - touches: openspec/context/vision.md
   - after: 4.2
