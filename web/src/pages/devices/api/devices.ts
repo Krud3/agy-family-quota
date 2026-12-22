@@ -2,7 +2,7 @@ import { supabase, unwrap } from "@/shared/api";
 
 export type Device = { id: string; name: string; created_at: string };
 
-export type NewKey = { deviceId: string; name: string; value: string };
+export type NewDevice = Device & { key: string };
 
 export function loadDevices(memberId: string): Promise<Device[]> {
   return unwrap(
@@ -15,10 +15,15 @@ export function loadDevices(memberId: string): Promise<Device[]> {
   );
 }
 
-export async function createDevice(name: string): Promise<NewKey> {
+export async function createDevice(name: string): Promise<NewDevice> {
   const [created] = await unwrap(supabase.rpc("create_device", { name }));
   if (!created) throw new Error("create_device gave no device");
-  return { deviceId: created.device_id, name, value: created.device_key };
+  return {
+    id: created.device_id,
+    name,
+    created_at: new Date().toISOString(),
+    key: created.device_key,
+  };
 }
 
 export async function revokeDevice(id: string): Promise<void> {

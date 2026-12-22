@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTexts } from "@/shared/i18n";
 import { Button, ErrorMessage, Panel, PanelTitle } from "@/shared/ui";
-import type { NewKey } from "../api/devices";
+import type { NewDevice } from "../api/devices";
 import { texts } from "../config/texts";
 import styles from "./KeyPanel.module.css";
 
@@ -13,17 +13,17 @@ type ValueName = "address" | "publishableKey" | "deviceKey";
 type Attempt = { name: ValueName; copied: boolean };
 
 export function KeyPanel({
-  newKey,
+  device,
   onSaved,
 }: {
-  newKey: NewKey;
+  device: NewDevice;
   onSaved: () => void;
 }) {
   const t = useTexts(texts);
   const id = useId();
   const [attempt, setAttempt] = useState<Attempt>();
   const panel = useRef<HTMLElement>(null);
-  const title = t.keyOf(newKey.name);
+  const title = t.keyOf(device.name);
 
   useEffect(() => panel.current?.focus(), []);
 
@@ -33,7 +33,7 @@ export function KeyPanel({
       name: "publishableKey",
       value: PUBLISHABLE_KEY,
     },
-    { name: "deviceKey", value: newKey.value },
+    { name: "deviceKey", value: device.key },
   ];
 
   async function copy(name: ValueName, value: string) {

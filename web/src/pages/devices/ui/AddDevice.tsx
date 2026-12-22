@@ -2,14 +2,20 @@ import { type SubmitEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTexts } from "@/shared/i18n";
 import { Button, ErrorMessage, Field, Panel, PanelTitle } from "@/shared/ui";
-import { createDevice, type NewKey } from "../api/devices";
+import { createDevice, type NewDevice } from "../api/devices";
 import { texts } from "../config/texts";
 import styles from "./AddDevice.module.css";
 import { restoreFocus } from "./focus";
 
 const NAME_LIMIT = 100;
 
-export function AddDevice({ onCreated }: { onCreated: (key: NewKey) => void }) {
+export function AddDevice({
+  onCreated,
+  onFailed,
+}: {
+  onCreated: (device: NewDevice) => void;
+  onFailed: () => void;
+}) {
   const t = useTexts(texts);
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -31,16 +37,17 @@ export function AddDevice({ onCreated }: { onCreated: (key: NewKey) => void }) {
     setCreating(true);
     setFailure(undefined);
     try {
-      const key = await createDevice(trimmed);
+      const device = await createDevice(trimmed);
       setName("");
       setCreating(false);
-      onCreated(key);
+      onCreated(device);
     } catch {
       flushSync(() => {
         setCreating(false);
         setFailure("notCreated");
       });
       restoreFocus(createButton.current);
+      onFailed();
     } finally {
       isCreating.current = false;
     }

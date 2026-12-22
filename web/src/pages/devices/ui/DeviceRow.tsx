@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Refused } from "@/shared/api";
 import { useFormat, useTexts } from "@/shared/i18n";
 import { Button, ErrorMessage, Row } from "@/shared/ui";
 import { type Device, revokeDevice } from "../api/devices";
@@ -20,7 +19,7 @@ export function DeviceRow({
   const t = useTexts(texts);
   const format = useFormat();
   const [step, setStep] = useState<Step>("listed");
-  const [failure, setFailure] = useState<"notRevoked" | "notYours">();
+  const [failed, setFailed] = useState(false);
   const revokeButton = useRef<HTMLButtonElement>(null);
   const keepButton = useRef<HTMLButtonElement>(null);
   const warningId = useId();
@@ -28,7 +27,7 @@ export function DeviceRow({
   function ask() {
     flushSync(() => {
       setStep("asking");
-      setFailure(undefined);
+      setFailed(false);
     });
     keepButton.current?.focus();
   }
@@ -42,10 +41,10 @@ export function DeviceRow({
     setStep("revoking");
     try {
       await revokeDevice(device.id);
-    } catch (error) {
+    } catch {
       flushSync(() => {
         setStep("listed");
-        setFailure(error instanceof Refused ? "notYours" : "notRevoked");
+        setFailed(true);
       });
       restoreFocus(revokeButton.current);
       return;
@@ -90,8 +89,8 @@ export function DeviceRow({
         }
         actions={actions}
       >
-        {failure && (
-          <ErrorMessage className={styles.error}>{t[failure]}</ErrorMessage>
+        {failed && (
+          <ErrorMessage className={styles.error}>{t.notRevoked}</ErrorMessage>
         )}
       </Row>
     </li>

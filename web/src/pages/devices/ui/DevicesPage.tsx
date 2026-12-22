@@ -1,10 +1,10 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMember } from "@/entities/member";
 import { useTexts } from "@/shared/i18n";
 import { Loading, LoadingFailed, useLoad } from "@/shared/loading";
 import { PageTitle, Panel, PanelTitle } from "@/shared/ui";
-import { loadDevices, type NewKey } from "../api/devices";
+import { type Device, loadDevices, type NewDevice } from "../api/devices";
 import { texts } from "../config/texts";
 import { AddDevice } from "./AddDevice";
 import { DeviceRow } from "./DeviceRow";
@@ -12,35 +12,55 @@ import styles from "./DevicesPage.module.css";
 import { restoreFocus } from "./focus";
 import { KeyPanel } from "./KeyPanel";
 
+function missingFrom(listed: Device[], devices: Device[]) {
+  return devices.filter(({ id }) => !listed.some((other) => other.id === id));
+}
+
 export function DevicesPage() {
   const t = useTexts(texts);
   const { id: memberId } = useMember();
   const devices = useLoad(useCallback(() => loadDevices(memberId), [memberId]));
-  const [newKeys, setNewKeys] = useState<NewKey[]>([]);
+  const loaded = devices.status === "ready" ? devices.data : undefined;
+  const [withKey, setWithKey] = useState<NewDevice[]>([]);
+  const [unlisted, setUnlisted] = useState<Device[]>([]);
   const [revokedIds, setRevokedIds] = useState<string[]>([]);
   const list = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (loaded) setUnlisted((created) => missingFrom(loaded, created));
+  }, [loaded]);
 
   if (devices.status === "loading") return <Loading />;
   if (devices.status === "failed") {
     return <LoadingFailed onRetry={devices.reload} />;
   }
 
-  const listed = devices.data.filter(({ id }) => !revokedIds.includes(id));
+  const listed = [
+    ...devices.data,
+    ...missingFrom(devices.data, unlisted),
+  ].filter(({ id }) => !revokedIds.includes(id));
 
-  function showKey(key: NewKey) {
-    setNewKeys((keys) => [key, ...keys]);
+  function addCreated(device: NewDevice) {
+    const { key: _, ...created } = device;
+    setWithKey((others) => [device, ...others]);
+    setUnlisted((others) => [...others, created]);
     devices.reload();
   }
 
-  function dropKey(deviceId: string) {
-    flushSync(() =>
-      setNewKeys((keys) => keys.filter((key) => key.deviceId !== deviceId)),
-    );
+  function dropKey(id: string) {
+    setWithKey((others) => others.filter((device) => device.id !== id));
+  }
+
+  function closeKey(id: string) {
+    flushSync(() => dropKey(id));
     restoreFocus(list.current);
   }
 
   function hideRevoked(id: string) {
-    flushSync(() => setRevokedIds((ids) => [...ids, id]));
+    flushSync(() => {
+      setRevokedIds((ids) => [...ids, id]);
+      dropKey(id);
+    });
     restoreFocus(list.current);
     devices.reload();
   }
@@ -48,11 +68,11 @@ export function DevicesPage() {
   return (
     <>
       <PageTitle intro={t.intro}>{t.title}</PageTitle>
-      {newKeys.map((key) => (
+      {withKey.map((device) => (
         <KeyPanel
-          key={key.deviceId}
-          newKey={key}
-          onSaved={() => dropKey(key.deviceId)}
+          key={device.id}
+          device={device}
+          onSaved={() => closeKey(device.id)}
         />
       ))}
       <div className={styles.columns}>
@@ -77,7 +97,7 @@ export function DevicesPage() {
             </ul>
           )}
         </Panel>
-        <AddDevice onCreated={showKey} />
+        <AddDevice onCreated={addCreated} onFailed={devices.reload} />
       </div>
     </>
   );

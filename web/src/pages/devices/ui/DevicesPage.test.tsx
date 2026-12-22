@@ -292,6 +292,24 @@ describe("adding a machine", () => {
     expect(screen.queryByText("No machine reports for you yet.")).toBeNull();
   });
 
+  test("Once saved: a machine revoked elsewhere doesn't come back", async () => {
+    createdDevices(LAPTOP);
+    open();
+    const user = await add("Tower");
+    await user.click(await button("I’ve saved it"));
+    await waitFor(() =>
+      expect(backend.requestsTo("devices").length).toBeGreaterThan(2),
+    );
+    await act(() => Bun.sleep(20));
+    backend.rows("devices", [LAPTOP]);
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await Bun.sleep(20);
+    });
+
+    expect(machines()).toEqual(["Laptop, WSL"]);
+  });
+
   test("The key isn't kept", async () => {
     createdDevices();
     const view = open();
