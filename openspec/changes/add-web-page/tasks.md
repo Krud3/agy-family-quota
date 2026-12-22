@@ -61,7 +61,7 @@
   - touches: web/src/entities/week/**, web/src/pages/week/**
   - after: 3.1
   - scenarios: week-view › A week with use; week-view › Gemini has no current week; week-view › When it was read; week-view › What is left; week-view › The 5-hour limit; week-view › A limit with no reset time; week-view › A group nobody has used; week-view › Nothing was ever read; week-view › The reader among the others; week-view › A member near their share; week-view › A member past their share; week-view › Gifts in the week; week-view › Reading a bar without seeing it; week-view › Shares larger than the scale
-- [ ] 3.3 `pages/devices`
+- [x] 3.3 `pages/devices`
   - type: tdd
   - model: opus
   - effort: medium
