@@ -40,7 +40,7 @@
   - touches: hook/runtime/collect.ts, hook/runtime/collect.test.ts
   - after: 1.1
   - scenarios: usage-collection › Two turns of one conversation; usage-collection › A subagent's conversation; usage-collection › An interrupted session; usage-collection › Two agents finish at once; usage-collection › A conversation goes back; usage-collection › A line still being written; usage-collection › An old conversation goes on; usage-collection › Several replies of a model; usage-collection › Two models; usage-collection › More entries than a report allows
-- [ ] 2.2 `send.ts`: one report to the database, what each answer means, and the warnings it brings
+- [x] 2.2 `send.ts`: one report to the database, what each answer means, and the warnings it brings
   - type: tdd
   - model: opus
   - effort: high
