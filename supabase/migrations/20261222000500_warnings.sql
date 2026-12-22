@@ -32,24 +32,14 @@ as $$
         week_shares.state,
         week_shares.used,
         round(week_shares.share, 6),
-        last_reading.remaining
+        week_readings.last_remaining
     from public.week_shares
-    join private.week_periods on week_periods.week_id = week_shares.week_id
-    left join lateral (
-        select quota_snapshots.remaining
-        from public.quota_snapshots
-        where quota_snapshots.quota_group = week_periods.quota_group
-            and quota_snapshots.quota_window = 'weekly'
-            and quota_snapshots.read_at >= week_periods.starts_at
-            and quota_snapshots.read_at < week_periods.counts_until
-        order by quota_snapshots.read_at desc
-        limit 1
-    ) as last_reading on true
+    left join private.week_readings on week_readings.week_id = week_shares.week_id
     cross join lateral (
         values
             ('share_80', week_shares.state in ('near', 'reached')),
             ('share_100', week_shares.state = 'reached'),
-            ('family_15', coalesce(last_reading.remaining < 0.15, false))
+            ('family_15', coalesce(week_readings.last_remaining < 0.15, false))
     ) as condition (kind, holds)
     where week_shares.member_id = warning_conditions.member_id;
 $$;

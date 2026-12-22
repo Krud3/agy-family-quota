@@ -42,6 +42,21 @@ select
     ) as counts_until
 from public.quota_weeks;
 
+create view private.week_readings
+with (security_invoker = true) as
+select
+    week_periods.week_id,
+    (array_agg(quota_snapshots.remaining order by quota_snapshots.read_at desc))[1]
+        as last_remaining,
+    min(quota_snapshots.remaining) as lowest_remaining
+from private.week_periods
+join public.quota_snapshots
+    on quota_snapshots.quota_group = week_periods.quota_group
+    and quota_snapshots.quota_window = 'weekly'
+    and quota_snapshots.read_at >= week_periods.starts_at
+    and quota_snapshots.read_at < week_periods.counts_until
+group by week_periods.week_id;
+
 create view private.week_use
 with (security_invoker = true) as
 select
@@ -49,7 +64,7 @@ select
     member_costs.member_id,
     coalesce(
         round(
-            member_costs.cost / nullif(member_costs.group_cost, 0) * (1 - last_reading.remaining),
+            member_costs.cost / nullif(member_costs.group_cost, 0) * (1 - week_readings.last_remaining),
             6
         ),
         0
@@ -66,18 +81,10 @@ cross join lateral (
         and usage_costs.used_at < week_periods.counts_until
     group by usage_costs.member_id
 ) as member_costs
-left join lateral (
-    select quota_snapshots.remaining
-    from public.quota_snapshots
-    where quota_snapshots.quota_group = week_periods.quota_group
-        and quota_snapshots.quota_window = 'weekly'
-        and quota_snapshots.read_at >= week_periods.starts_at
-        and quota_snapshots.read_at < week_periods.counts_until
-    order by quota_snapshots.read_at desc
-    limit 1
-) as last_reading on true;
+left join private.week_readings on week_readings.week_id = week_periods.week_id;
 
 grant select on private.week_periods to authenticated;
+grant select on private.week_readings to authenticated;
 grant select on private.week_use to authenticated;
 
 create view public.week_shares
