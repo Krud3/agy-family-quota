@@ -370,3 +370,30 @@ test("a damaged database fails and can be deleted", () => {
   rmSync(damaged);
   expect(open().waitingReports()).toEqual([]);
 });
+
+test("a check keeps its warnings and clears the last error, and nothing else changes", () => {
+  const store = open();
+  const sent = new Date("2026-12-21T04:00:00Z");
+  receive(store, [], sent);
+  store.queueReport(report("waiting"));
+  store.queueReport(report("refused"));
+  store.markRefused("refused", "Refused", NOW);
+
+  store.saveCheck([NEAR, FAMILY], NOW);
+
+  expect(store.status()).toEqual({
+    waiting: 1,
+    refused: 1,
+    lastSuccess: sent,
+    lastError: null,
+  });
+  expect(store.takeWarnings(NOW)).toEqual([NEAR, FAMILY]);
+});
+
+test("a check isn't a report that was sent", () => {
+  const store = open();
+
+  store.saveCheck([], NOW);
+
+  expect(store.status().lastSuccess).toBeNull();
+});

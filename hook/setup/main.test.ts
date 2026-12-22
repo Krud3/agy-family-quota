@@ -12,6 +12,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,6 +37,9 @@ const NEAR = {
 } as const;
 const KEY_REFUSED = "The database refused the device key";
 const EMPTY = ["", "", ""];
+const [ECHO, ICANON, ISIG] =
+  process.platform === "darwin" ? [0x8, 0x100, 0x80] : [0x8, 0x2, 0x1];
+const TYPING_FLAGS = ECHO | ICANON | ISIG;
 const NOTIFY = { Stop: [{ type: "command", command: "notify", timeout: 5 }] };
 
 let root: string;
@@ -146,7 +150,14 @@ async function install(url: string, options: Parameters<typeof run>[1] = {}) {
 }
 
 function childEnv() {
-  const own = ["PATH", "HOME", "USERPROFILE", "APPDATA", "XDG_CONFIG_HOME"];
+  const own = [
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "XDG_CONFIG_HOME",
+    "MSYSTEM",
+  ];
   const inherited = Object.entries(process.env).filter(
     ([name]) => !own.includes(name.toUpperCase()),
   );
@@ -510,6 +521,44 @@ test("Updating: only the answer given changes", async () => {
   });
 });
 
+test("Updating: the check isn't shown as a report sent when none was", async () => {
+  await install(serve().url);
+
+  await run(["install"], { answers: EMPTY, now: () => LATER });
+
+  const { output } = await run(["status"]);
+  expect(output).toContain(
+    "No use sent yet, since it was installed on 2026-12-01 00:00 UTC.",
+  );
+});
+
+test("Updating: the check doesn't replace the time of the last report sent", async () => {
+  await install(serve().url);
+  withStore((store) => {
+    store.queueReport({ report_id: "sent" });
+    store.markSent("sent", [], new Date("2026-12-10T08:30:00Z"));
+  });
+
+  await run(["install"], { answers: EMPTY, now: () => LATER });
+
+  const { output } = await run(["status"]);
+  expect(output).toContain("Last report sent: 2026-12-10 08:30 UTC.");
+});
+
+test("Updating: once a refused key is fixed the old error is gone", async () => {
+  await install(serve().url);
+  queue(1);
+  withStore((store) =>
+    store.recordError(KEY_REFUSED, new Date("2026-12-10T08:30:00Z")),
+  );
+
+  await run(["install"], { answers: EMPTY, now: () => LATER });
+
+  const { output } = await run(["status"]);
+  expect(output).toContain("1 report is waiting to be sent.");
+  expect(output).not.toContain("Last error");
+});
+
 test("Updating: a hook that was turned off stays off, and it says so", async () => {
   saveHooks({ "agy-family-quota": { enabled: false } });
 
@@ -653,7 +702,8 @@ async function runInTerminal(steps: [waitFor: string, typed: string][]) {
     },
   });
   cleanups.push(() => terminal.close());
-  const flags = terminal.localFlags;
+  const typingFlags = () => terminal.localFlags & TYPING_FLAGS;
+  const flags = typingFlags();
   const child = Bun.spawn(
     [process.execPath, join(import.meta.dir, "main.ts"), "install"],
     { cwd: root, env: childEnv(), terminal },
@@ -665,7 +715,7 @@ async function runInTerminal(steps: [waitFor: string, typed: string][]) {
   }
   const code = await child.exited;
   await Bun.sleep(100);
-  return { code, screen: screen(), isRestored: terminal.localFlags === flags };
+  return { code, screen: screen(), isRestored: typingFlags() === flags };
 }
 
 test(
@@ -681,6 +731,7 @@ test(
 
     expect(code).toBe(0);
     expect(screen).toContain(PUBLISHABLE_KEY);
+    expect(screen).toContain("isn't shown as you type");
     expect(screen).not.toContain(DEVICE_KEY.slice(0, 8));
     expect(isRestored).toBe(true);
     expect(config().device_key).toBe(DEVICE_KEY);
@@ -705,6 +756,29 @@ test(
   },
   TEST_LIMIT_MS,
 );
+
+test("Typing the key: input that isn't a terminal gets no promise about what is shown", async () => {
+  const { output } = await install(serve().url);
+
+  expect(output).toContain("device key");
+  expect(output).not.toContain("isn't shown");
+});
+
+test("Typing the key: Git Bash without a real terminal is refused before asking", async () => {
+  const before = files();
+
+  const { code, output } = await run(["install"], {
+    platform: "win32",
+    env: { MSYSTEM: "MINGW64" },
+    answers: EMPTY,
+  });
+
+  expect(code).toBe(1);
+  expect(output).toContain("PowerShell or cmd");
+  expect(output).toContain("Nothing was changed");
+  expect(output).not.toContain("address");
+  expect(files()).toEqual(before);
+});
 
 test.each([
   ["Ctrl+C", "\x03"],
@@ -859,6 +933,148 @@ test("Not installed: the status tells that the hook can't work without its folde
   expect(existsSync(folder)).toBe(false);
 });
 
+test("Not installed: a damaged database is to be deleted, not only installed again", async () => {
+  await install(serve().url);
+  writeFileSync(join(folder, "state.sqlite"), "damaged ".repeat(1_000));
+
+  const { output } = await run(["status"]);
+
+  expect(output).toContain("delete it and install again");
+  expect(output).not.toContain("Install it again to repair it");
+});
+
+test("Not installed: the status tells that the Bun it runs with is gone", async () => {
+  const bunPath = join(root, "Cellar", "bun");
+  await install(serve().url, { bunPath });
+
+  const { code, output } = await run(["status"]);
+
+  expect(code).toBe(0);
+  expect(output).toContain("can't work");
+  expect(output).toContain(bunPath);
+  expect(output).toContain("Install it again to repair it");
+});
+
+test.each([
+  ["Stop", (group: object) => ({ ...group, Stop: [] })],
+  [
+    "PreInvocation",
+    (group: object) => ({ ...group, PreInvocation: undefined }),
+  ],
+  ["Stop", () => ({})],
+])(
+  "Not installed: the status tells that the command on %s is missing",
+  async (event, change) => {
+    await install(serve().url);
+    saveHooks({ "agy-family-quota": change(hooks()["agy-family-quota"]) });
+
+    const { output } = await run(["status"]);
+
+    expect(output).toContain("can't work");
+    expect(output).toContain(`command on ${event} is missing`);
+  },
+);
+
+test("Not installed: the status tells that a command isn't this hook's", async () => {
+  await install(serve().url);
+  const { Stop, PreInvocation } = hooks()["agy-family-quota"];
+  saveHooks({
+    "agy-family-quota": { Stop: PreInvocation, PreInvocation: Stop },
+  });
+
+  const { output } = await run(["status"]);
+
+  expect(output).toContain("can't work");
+  expect(output).toContain("command on Stop isn't");
+  expect(output).toContain("command on PreInvocation isn't");
+});
+
+function installElsewhere() {
+  const base = join(root, "other settings");
+  const env = { PATH: bin, XDG_CONFIG_HOME: base, APPDATA: base };
+  return { env, elsewhere: join(base, "agy-family-quota") };
+}
+
+test("Not installed: the status names the folder of a hook installed with another config folder", async () => {
+  const { env, elsewhere } = installElsewhere();
+  await install(serve().url, { env });
+
+  const { output } = await run(["status"]);
+
+  expect(output).toContain("can't work");
+  expect(output).toContain(elsewhere);
+  expect(output).toContain(folder);
+  expect(output).not.toContain("Install it again to repair it");
+  expect((await run(["status"], { env })).output).toStartWith(
+    "The hook is installed.\n",
+  );
+});
+
+test("The saved data: a hook installed with another config folder is taken out, and its data is named", async () => {
+  const { env, elsewhere } = installElsewhere();
+  await install(serve().url, { env });
+  const data = readdirSync(elsewhere).toSorted();
+
+  const first = await run(["remove"]);
+
+  expect(first.code).toBe(1);
+  expect(first.output).toContain(elsewhere);
+  expect(first.output).toContain("device key");
+  expect(hooks()).toEqual({});
+  expect(readdirSync(elsewhere).toSorted()).toEqual(data);
+
+  const second = await run(["remove"], { env });
+
+  expect(second.code).toBe(0);
+  expect(existsSync(elsewhere)).toBe(false);
+});
+
+async function installThroughLink() {
+  const target = join(root, "dotfiles", "agy");
+  mkdirSync(target, { recursive: true });
+  mkdirSync(dirname(folder), { recursive: true });
+  symlinkSync(target, folder, "junction");
+  await install(serve().url);
+  writeFileSync(join(target, "state.sqlite-journal"), "");
+  return target;
+}
+
+test("The saved data: a folder that is a link is deleted with what it points to", async () => {
+  const target = await installThroughLink();
+  queue(1);
+
+  const { code, output } = await run(["remove"]);
+
+  expect(code).toBe(0);
+  expect(output).toContain("1 report was waiting to be sent.");
+  expect(readdirSync(dirname(folder))).toEqual([]);
+  expect(readdirSync(dirname(target))).toEqual([]);
+});
+
+test("The saved data: other files behind a link stay, and it says so", async () => {
+  const target = await installThroughLink();
+  mkdirSync(join(target, "notes"));
+  writeFileSync(join(target, "notes", "mine.txt"), "mine");
+
+  const { code, output } = await run(["remove"]);
+
+  expect(code).toBe(0);
+  expect(output).toContain(target);
+  expect(readdirSync(dirname(folder))).toEqual([]);
+  expect(readdirSync(target)).toEqual(["notes"]);
+  expect(readFileSync(join(target, "notes", "mine.txt"), "utf8")).toBe("mine");
+});
+
+test("The saved data: a link to a folder that is gone is deleted", async () => {
+  const target = await installThroughLink();
+  rmSync(target, { recursive: true });
+
+  const { code } = await run(["remove"]);
+
+  expect(code).toBe(0);
+  expect(readdirSync(dirname(folder))).toEqual([]);
+});
+
 test("The saved data: removing deletes it, and says how many reports were waiting", async () => {
   saveHooks({ notify: NOTIFY });
   await install(serve().url);
@@ -924,10 +1140,12 @@ test(
         output += printed;
       },
     });
-    await until(() => output.includes("still in use"));
+    await until(() => output.includes("can't be deleted yet"));
     await release();
 
     expect((await removing).code).toBe(0);
+    expect(output).toContain(`${folder} can't be deleted yet (`);
+    expect(output).toContain("Trying again");
     expect(existsSync(folder)).toBe(false);
   },
   TEST_LIMIT_MS,
