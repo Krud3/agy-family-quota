@@ -160,7 +160,7 @@ It runs before every model call, so it leaves at once with `{}` when no warning 
 
 **Expiry.** `report_usage` doesn't say when the week ends. The hook saves each group's weekly `reset_time` when it reads the quota. A warning expires then, or 7 days after it arrived when the machine never read one.
 
-**Print mode.** From the hook's parent up, at most 6 processes, the first whose executable is `agy` decides: print mode if one of its arguments is `-p`, `--p`, `-print`, `--print`, `-prompt` or `--prompt`, alone or followed by `=`. Linux reads `/proc/<pid>/cmdline` and `stat`; macOS runs `ps -o ppid=,command= -p <pid>`; Windows asks PowerShell for `Win32_Process` once. It has 5 seconds, and not finding out means showing the warning. It only runs when a warning waits, because on Windows it is slow.
+**Print mode.** From the hook's parent up, at most 6 processes, the first whose executable is `agy` decides: print mode if one of its arguments is `-p`, `--p`, `-print`, `--print`, `-prompt` or `--prompt`, alone or followed by `=`. Linux reads `/proc/<pid>/cmdline` and `stat`; macOS runs `ps -ww -o ppid= -o command= -p <pid>`; Windows asks PowerShell for `Win32_Process` once. It has 5 seconds, and not finding out means showing the warning. It only runs when a warning waits, because on Windows it is slow.
 
 ### The texts
 

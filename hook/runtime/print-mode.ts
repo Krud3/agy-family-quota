@@ -73,7 +73,7 @@ function macAncestors(
 ): ReadAncestor {
   return async (pid) => {
     const output = await readers.run(
-      ["ps", "-ww", "-o", "ppid=,command=", "-p", String(pid)],
+      ["ps", "-ww", "-o", "ppid=", "-o", "command=", "-p", String(pid)],
       signal,
     );
     const [, ppid, command = ""] = /^\s*(\d+)\s+(.*)/.exec(output) ?? [];
