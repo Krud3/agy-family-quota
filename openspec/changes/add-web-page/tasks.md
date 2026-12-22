@@ -7,7 +7,7 @@
   - touches: package.json, web/package.json, bun.lock, web/bunfig.toml, web/tsconfig.json, web/tests/dom.ts, scripts/dev/test.sh
   - after: —
   - verify: a throwaway component test passes through `scripts/dev/test.sh web/...`, and `bun test hook tests` still passes with no DOM in it
-- [ ] 1.2 The local ground: the database's types and their comparison, the sample family, and `web.sh`
+- [x] 1.2 The local ground: the database's types and their comparison, the sample family, and `web.sh`
   - type: infra
   - model: sonnet
   - effort: medium
