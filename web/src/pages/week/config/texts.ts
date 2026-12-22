@@ -33,7 +33,7 @@ const es: typeof en = {
   resets: (at) => `Se reinicia el ${at}`,
   fiveHour: (left) => `Límite de 5 horas, compartido: queda ${left}`,
   fiveHourUntil: (left, time) =>
-    `Límite de 5 horas, compartido: queda ${left} hasta las ${time}`,
+    `Límite de 5 horas, compartido: queda ${left} hasta ${time.startsWith("1:") ? "la" : "las"} ${time}`,
   unused:
     "Nadie ha usado este grupo desde su último reinicio. Su semana empieza con el primer mensaje.",
   unreported: "Ningún equipo ha informado este grupo todavía.",
