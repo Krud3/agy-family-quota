@@ -64,28 +64,9 @@ export function collect(
     const installedAt = store.installedAt()?.getTime();
     if (installedAt === undefined) return;
 
-    const replies: Reply[] = [];
-    for (const path of transcripts) {
-      const cursor = store.cursor(path);
-      if (!isChanged(path, cursor, installedAt)) continue;
-      const content = readCompleteLines(path);
-      if (content === null) continue;
-      const last = cursor?.last ?? null;
-      const found = content.lines
-        .map(parseReply)
-        .filter((reply) => reply !== null)
-        .filter((reply) =>
-          last
-            ? comparePositions(reply, last) > 0
-            : Date.parse(reply.created_at) >= installedAt,
-        )
-        .sort(comparePositions);
-      const newest = found.at(-1) ?? last;
-      store.moveCursor(path, { size: content.size, last: newest });
-      replies.push(...found);
-    }
-
-    const entries = addUp(replies);
+    const entries = addUp(
+      transcripts.flatMap((path) => takeNewReplies(store, path, installedAt)),
+    );
     for (let start = 0; start < entries.length; start += MAX_ENTRIES) {
       const end = start + MAX_ENTRIES;
       store.queueReport({
@@ -95,6 +76,32 @@ export function collect(
       });
     }
   });
+}
+
+function takeNewReplies(
+  store: Store,
+  path: string,
+  installedAt: number,
+): Reply[] {
+  const cursor = store.cursor(path);
+  if (!isChanged(path, cursor, installedAt)) return [];
+  const content = readCompleteLines(path);
+  if (content === null) return [];
+  const last = cursor?.last ?? null;
+  const replies = content.lines
+    .map(parseReply)
+    .filter((reply) => reply !== null)
+    .filter((reply) =>
+      last
+        ? comparePositions(reply, last) > 0
+        : Date.parse(reply.created_at) >= installedAt,
+    )
+    .sort(comparePositions);
+  store.moveCursor(path, {
+    size: content.size,
+    last: replies.at(-1) ?? last,
+  });
+  return replies;
 }
 
 function conversationsFolder(
@@ -206,36 +213,30 @@ function comparePositions(a: Position, b: Position): number {
 
 function addUp(replies: Reply[]): UsageEntry[] {
   const entries: UsageEntry[] = [];
-  const open = new Map<string, UsageEntry>();
-  for (const reply of replies.toSorted(comparePositions)) {
-    const { created_at, model, input_tokens, cached_tokens, output_tokens } =
-      reply;
-    const key = `${Math.floor(Date.parse(created_at) / HOUR_MS)} ${model}`;
-    const entry = open.get(key);
-    const sum = {
-      model,
-      used_at: created_at,
-      input_tokens: input_tokens + (entry?.input_tokens ?? 0),
-      cached_tokens: cached_tokens + (entry?.cached_tokens ?? 0),
-      output_tokens: output_tokens + (entry?.output_tokens ?? 0),
-    };
-    if (entry && fits(sum)) {
-      Object.assign(entry, sum);
-      continue;
+  const latest = new Map<string, UsageEntry>();
+  for (const { created_at, step_index: _, ...use } of replies.toSorted(
+    comparePositions,
+  )) {
+    const key = `${Math.floor(Date.parse(created_at) / HOUR_MS)} ${use.model}`;
+    const entry = latest.get(key);
+    if (entry && fitsIn(entry, use)) {
+      entry.used_at = created_at;
+      entry.input_tokens += use.input_tokens;
+      entry.cached_tokens += use.cached_tokens;
+      entry.output_tokens += use.output_tokens;
+    } else {
+      const added = { ...use, used_at: created_at };
+      entries.push(added);
+      latest.set(key, added);
     }
-    const added = {
-      model,
-      used_at: created_at,
-      input_tokens,
-      cached_tokens,
-      output_tokens,
-    };
-    entries.push(added);
-    open.set(key, added);
   }
   return entries;
 }
 
-function fits({ input_tokens, cached_tokens, output_tokens }: UsageEntry) {
-  return Math.max(input_tokens, cached_tokens, output_tokens) <= MAX_TOKENS;
+function fitsIn(entry: UsageEntry, use: Omit<UsageEntry, "used_at">): boolean {
+  return (
+    entry.input_tokens + use.input_tokens <= MAX_TOKENS &&
+    entry.cached_tokens + use.cached_tokens <= MAX_TOKENS &&
+    entry.output_tokens + use.output_tokens <= MAX_TOKENS
+  );
 }
