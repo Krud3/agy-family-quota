@@ -1,5 +1,5 @@
 begin;
-select plan(105);
+select plan(112);
 
 create function pg_temp.use(
     model text,
@@ -162,6 +162,17 @@ select throws_ok(
 );
 select tests.sign_out();
 
+set local role anon;
+select is(
+    pg_temp.rows_of(format(
+        'select tests.report(%L, %L) as answer',
+        :'leo_key',
+        jsonb_build_array(pg_temp.use('trusted-model', '2026-01-05T10:00:00Z'))
+    )),
+    '[{"answer": {"warnings": []}}]',
+    'A revoked device: its key worked before'
+);
+select tests.sign_out();
 select id as leo_device_id from public.devices where member_id = :'leo_id' \gset
 select tests.sign_in('leo');
 select public.revoke_device(:'leo_device_id');
@@ -181,6 +192,17 @@ select tests.sign_out();
 
 select tests.add_member('mia') as mia_id \gset
 select tests.add_device('mia') as mia_key \gset
+set local role anon;
+select is(
+    pg_temp.rows_of(format(
+        'select tests.report(%L, %L) as answer',
+        :'mia_key',
+        jsonb_build_array(pg_temp.use('trusted-model', '2026-01-05T10:00:00Z'))
+    )),
+    '[{"answer": {"warnings": []}}]',
+    'A device of a member who left: its key worked before'
+);
+select tests.sign_out();
 update public.members set active = false where id = :'mia_id';
 set local role anon;
 select throws_ok(
@@ -252,11 +274,12 @@ select is(
     'Negative tokens: nothing is stored, not even the valid part'
 );
 
-select to_char(now() + interval '1 day', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as tomorrow \gset
+select to_char(now() + interval '1 day', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as tomorrow,
+    to_char(now() + interval '1 hour', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as in_an_hour \gset
 select pg_temp.send(
     :'ana_key',
     jsonb_build_array(pg_temp.use('future-model', :'tomorrow')),
-    pg_temp.reading(:'tomorrow', 'claude_gpt', '5h', 0.7, '2026-01-05T15:00:00Z')
+    pg_temp.reading(:'tomorrow', 'claude_gpt', '5h', 0.7, :'in_an_hour')
 );
 select is(
     pg_temp.rows_of($$select used_at = now() as is_now from public.usage where model = 'future-model'$$),
@@ -681,6 +704,74 @@ select is(
     pg_temp.weeks_ending_in('2026-03'),
     '[{"quota_group": "gemini", "starts_at": "03-03 12:00:00", "ends_at": "03-10 12:00:00"}]',
     'A week lasts 168 hours, whatever the caller''s time zone'
+);
+
+select pg_temp.send(
+    :'ana_key', '[]',
+    pg_temp.reading('2026-12-14T10:00:00Z', 'gemini', 'weekly', 0.4, '2026-12-15T04:00:00Z')
+);
+select pg_temp.send(
+    :'ana_key', '[]',
+    pg_temp.reading('2026-12-14T12:00:00Z', 'gemini', 'weekly', 0, '2026-12-15T04:00:00Z')
+);
+select pg_temp.send(
+    :'ana_key', '[]',
+    pg_temp.reading('2026-12-15T04:00:20Z', 'gemini', 'weekly', 0, '2026-12-15T04:00:00Z')
+);
+select is(
+    pg_temp.last_quota('gemini', 'weekly'),
+    '[{"remaining": 0, "read_at": "12-14 12:00", "resets_at": "12-15 04:00"}]',
+    'A quota read after its reset: repeating the last known quota leaves it as it was'
+);
+select pg_temp.send(
+    :'ana_key', '[]',
+    pg_temp.reading('2026-12-15T05:00:00Z', 'gemini', 'weekly', 0.99, '2026-12-22T04:00:00Z')
+);
+select is(
+    pg_temp.rows_of(
+        $$select remaining, to_char(read_at, 'MM-DD HH24:MI') as read_at
+        from public.quota_snapshots
+        where quota_group = 'gemini' and quota_window = 'weekly' and read_at >= '2026-12-01T00:00:00Z'
+        order by quota_snapshots.read_at$$
+    ),
+    '[
+        {"remaining": 0.4, "read_at": "12-14 10:00"},
+        {"remaining": 0, "read_at": "12-14 12:00"},
+        {"remaining": 0.99, "read_at": "12-15 05:00"}
+    ]',
+    'A quota read after its reset: the lowest quota of a week stays in that week'
+);
+select pg_temp.send(
+    :'ana_key', '[]',
+    pg_temp.reading('2026-12-20T10:00:00Z', 'claude_gpt', 'weekly', 0.3, '2026-12-19T00:00:00Z')
+);
+select is(
+    pg_temp.last_quota('claude_gpt', 'weekly') || pg_temp.weeks_ending_in('2026-12'),
+    '[
+        {"remaining": 0.9, "read_at": "05-22 08:00", "resets_at": "05-29 04:17"},
+        {"quota_group": "gemini", "starts_at": "12-08 04:00:00", "ends_at": "12-15 04:00:00"},
+        {"quota_group": "claude_gpt", "starts_at": "12-12 00:00:00", "ends_at": "12-19 00:00:00"},
+        {"quota_group": "gemini", "starts_at": "12-15 04:00:00", "ends_at": "12-22 04:00:00"}
+    ]',
+    'A quota read after its reset: the last known quota stays as it was, and its week exists'
+);
+select pg_temp.send(
+    :'ana_key', '[]',
+    pg_temp.reading('2026-12-14T10:00:00Z', 'gemini', '5h', 0.2, '2026-12-14T10:00:00Z')
+);
+select is(
+    pg_temp.last_quota('gemini', '5h'),
+    '[{"remaining": 0.5, "read_at": "05-22 05:00", "resets_at": "05-22 09:00"}]',
+    'A quota read after its reset: one read at the very moment of its reset, also for the 5-hour limit'
+);
+select pg_temp.send(
+    :'ana_key', '[]',
+    pg_temp.reading('2026-12-14T10:00:00Z', 'gemini', '5h', 0.2, '2026-12-14T10:00:01Z')
+);
+select is(
+    pg_temp.last_quota('gemini', '5h'),
+    '[{"remaining": 0.2, "read_at": "12-14 10:00", "resets_at": "12-14 10:00"}]',
+    'A quota read a second before its reset is stored'
 );
 
 select tests.sign_in('bob');
