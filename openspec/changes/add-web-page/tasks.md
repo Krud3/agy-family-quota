@@ -18,7 +18,7 @@
 
 ## 2. Shared
 
-- [ ] 2.1 `shared/theme` and `shared/i18n`: the tokens, the look and the language with their switches, the formatters, and `look.js`
+- [x] 2.1 `shared/theme` and `shared/i18n`: the tokens, the look and the language with their switches, the formatters, and `look.js`
   - type: tdd
   - model: sonnet
   - effort: medium
