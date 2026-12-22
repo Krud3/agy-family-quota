@@ -47,7 +47,7 @@
 
 ## 3. Views
 
-- [ ] 3.1 `entities/member` and `pages/sign-in`: the session, who the member is, signing in and out, the account outside the family, and the development sign-in
+- [x] 3.1 `entities/member` and `pages/sign-in`: the session, who the member is, signing in and out, the account outside the family, and the development sign-in
   - type: tdd
   - model: opus
   - effort: high
