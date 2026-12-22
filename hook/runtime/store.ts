@@ -30,6 +30,7 @@ const SCHEMA = `
     position integer primary key,
     quota_group text not null,
     body text not null,
+    arrived_at integer not null,
     expires_at integer not null
   ) strict;
 `;
@@ -127,10 +128,11 @@ export function openStore(folder: string) {
       )
       .get(warning.group, arrivedAt);
     db.query(
-      "insert into warnings (quota_group, body, expires_at) values (?, ?, ?)",
+      "insert into warnings (quota_group, body, arrived_at, expires_at) values (?, ?, ?, ?)",
     ).run(
       warning.group,
       JSON.stringify(warning),
+      arrivedAt,
       week?.ends_at ?? arrivedAt + WEEK_MS,
     );
   };
@@ -230,7 +232,7 @@ export function openStore(folder: string) {
       saveFact("error", now, message);
     },
 
-    /** Saves when each group's week ends, from the weekly limits that say it. */
+    /** Saves when each group's week ends, from the weekly limits that say it, and drops the warnings of earlier weeks. */
     saveWeekEnds(limits: QuotaLimit[]): void {
       transaction(() => {
         for (const { group, window, resets_at } of limits) {
@@ -240,7 +242,11 @@ export function openStore(folder: string) {
             "insert or replace into week_ends (quota_group, ends_at) values (?, ?)",
           ).run(group, endsAt);
           db.query(
-            "update warnings set expires_at = min(expires_at, ?) where quota_group = ?",
+            "delete from warnings where quota_group = ? and arrived_at <= ?",
+          ).run(group, endsAt - WEEK_MS);
+          db.query(
+            `update warnings set expires_at = min(expires_at, ?1)
+            where quota_group = ?2 and arrived_at < ?1`,
           ).run(endsAt, group);
         }
       });
