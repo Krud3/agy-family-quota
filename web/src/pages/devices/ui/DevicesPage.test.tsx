@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
   act,
   render,
@@ -85,6 +85,32 @@ async function askToRevoke(name: string) {
   await user.click(row.getByRole("button", { name: "Revoke" }));
   return { user, row };
 }
+
+let restoreClipboard = () => {};
+
+function refuseToCopy() {
+  const spy = spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+    new DOMException("Not allowed", "NotAllowedError"),
+  );
+  restoreClipboard = () => spy.mockRestore();
+}
+
+function removeClipboard() {
+  const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+  Object.defineProperty(navigator, "clipboard", {
+    value: undefined,
+    configurable: true,
+  });
+  restoreClipboard = () => {
+    if (original) Object.defineProperty(navigator, "clipboard", original);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  };
+}
+
+afterEach(() => {
+  restoreClipboard();
+  restoreClipboard = () => {};
+});
 
 beforeEach(() => {
   localStorage.setItem("language", "en");
@@ -221,21 +247,8 @@ describe("adding a machine", () => {
   });
 
   test.each([
-    [
-      "rejects",
-      () =>
-        spyOn(navigator.clipboard, "writeText").mockRejectedValue(
-          new DOMException("Not allowed", "NotAllowedError"),
-        ),
-    ],
-    [
-      "has no clipboard",
-      () =>
-        Object.defineProperty(navigator, "clipboard", {
-          value: undefined,
-          configurable: true,
-        }),
-    ],
+    ["rejects", refuseToCopy],
+    ["has no clipboard", removeClipboard],
   ])("The browser refuses to copy: it %s", async (_, refuse) => {
     createdDevices();
     open();
@@ -262,6 +275,21 @@ describe("adding a machine", () => {
     await machine("Tower");
     expect(machines()).toEqual(["Laptop, WSL", "Tower"]);
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  });
+
+  test("Once saved: the machine is listed even when the list can't be refreshed", async () => {
+    backend.rows("devices", []);
+    backend.answer("create_device", [
+      { device_id: "id of Tower", device_key: KEY },
+    ]);
+    open();
+    await screen.findByText("No machine reports for you yet.");
+    backend.fail("devices");
+    const user = await add("Tower");
+    await user.click(await button("I’ve saved it"));
+
+    expect(machines()).toEqual(["Tower"]);
+    expect(screen.queryByText("No machine reports for you yet.")).toBeNull();
   });
 
   test("The key isn't kept", async () => {
@@ -321,9 +349,36 @@ describe("adding a machine", () => {
       ((await button("Create its key")) as HTMLButtonElement).disabled,
     ).toBe(false);
   });
+
+  test("It can't be created: a device the database did create is listed", async () => {
+    open();
+    await machine("Laptop, WSL");
+    backend.fail("create_device");
+    backend.rows("devices", [
+      LAPTOP,
+      device("Tower", { created: "2026-12-22T15:00:00Z" }),
+    ]);
+    await add("Tower");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(NOT_CREATED);
+    await machine("Tower");
+  });
 });
 
 describe("revoking a machine", () => {
+  test("Confirming: the key still on screen goes with its machine", async () => {
+    createdDevices(LAPTOP);
+    backend.answer("revoke_device", undefined);
+    open();
+    await add("Tower");
+    await keyPanel("Tower");
+    const { user, row } = await askToRevoke("Tower");
+    await user.click(row.getByRole("button", { name: "Yes, revoke" }));
+
+    await waitFor(() => expect(machines()).toEqual(["Laptop, WSL"]));
+    expect(document.body.textContent).not.toContain(KEY);
+  });
+
   test("Asking first", async () => {
     open();
     const { row } = await askToRevoke("Laptop, WSL");
@@ -376,7 +431,7 @@ describe("revoking a machine", () => {
       "the database refuses",
       () =>
         backend.refuse("revoke_device", "This device is not yours", "42501"),
-      "Only the member it belongs to can revoke it.",
+      NOT_REVOKED,
     ],
   ])("It can't be revoked: %s", async (_, breakIt, reason) => {
     breakIt();
