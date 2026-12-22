@@ -68,7 +68,7 @@
   - touches: web/src/pages/devices/**
   - after: 3.1
   - scenarios: devices-view › Only their own; devices-view › Revoked devices; devices-view › No machines; devices-view › Creating a key; devices-view › Copying; devices-view › The browser refuses to copy; devices-view › Once saved; devices-view › The key isn't kept; devices-view › No name; devices-view › It can't be created; devices-view › Asking first; devices-view › Confirming; devices-view › Changing their mind; devices-view › It can't be revoked
-- [ ] 3.4 `entities/gift` and `pages/gifts`, and the test that every refusal in the migrations has its text
+- [x] 3.4 `entities/gift` and `pages/gifts`, and the test that every refusal in the migrations has its text
   - type: tdd
   - model: opus
   - effort: medium
