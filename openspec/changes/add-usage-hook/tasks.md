@@ -89,7 +89,7 @@
   - touches: —
   - after: 4.2
   - verify: the local database has the turn's tokens and the quota, equal to the transcript's and to `agy usage`; a forced warning shows once in the next turn and not under `agy -p`; the owner's `~/.gemini/config/hooks.json` is unchanged
-- [ ] 4.4 Final verification
+- [x] 4.4 Final verification
   - type: integration
   - touches: —
   - after: 4.1, 4.3
