@@ -19,6 +19,10 @@
   gap: var(--space-2) var(--space-12);
 }
 
+.figures .line {
+  align-items: flex-start;
+}
+
 .wide .line {
   gap: var(--space-12);
 }

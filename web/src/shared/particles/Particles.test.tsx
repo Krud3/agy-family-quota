@@ -87,6 +87,15 @@ function prefer(query: string, matches: boolean) {
 
 let onScreen: ((isIntersecting: boolean) => void)[] = [];
 let observers = 0;
+let resized: (() => void)[] = [];
+let size = { width: WIDTH, height: HEIGHT };
+
+function resize(width: number, height: number) {
+  size = { width, height };
+  act(() => {
+    for (const observer of resized) observer();
+  });
+}
 
 class FakeIntersectionObserver {
   constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
@@ -104,8 +113,10 @@ class FakeIntersectionObserver {
 }
 
 class FakeResizeObserver {
+  constructor(private callback: () => void) {}
   observe() {
     observers++;
+    resized.push(this.callback);
   }
   disconnect() {
     observers--;
@@ -129,6 +140,8 @@ beforeEach(() => {
   mediaListeners.clear();
   onScreen = [];
   observers = 0;
+  resized = [];
+  size = { width: WIDTH, height: HEIGHT };
   hidden = false;
 
   globalThis.matchMedia = ((query: string) => ({
@@ -155,8 +168,8 @@ beforeEach(() => {
   HTMLCanvasElement.prototype.getContext = (() =>
     context) as unknown as HTMLCanvasElement["getContext"];
   Object.defineProperties(HTMLCanvasElement.prototype, {
-    offsetWidth: { configurable: true, get: () => WIDTH },
-    offsetHeight: { configurable: true, get: () => HEIGHT },
+    offsetWidth: { configurable: true, get: () => size.width },
+    offsetHeight: { configurable: true, get: () => size.height },
     getBoundingClientRect: {
       configurable: true,
       value: () => new DOMRect(0, 0, WIDTH, HEIGHT),
@@ -349,14 +362,29 @@ describe("particles", () => {
     expect(verdict?.strongest).toBeGreaterThan(0.95);
   });
 
+  test("a page that grows gets more particles", () => {
+    open();
+    const before = lastFrame().length;
+
+    resize(WIDTH, 2 * HEIGHT);
+
+    expect(lastFrame().length).toBeGreaterThan(1.5 * before);
+  });
+
+  test("a canvas with no size draws once it gets one", () => {
+    size = { width: 0, height: 0 };
+    open();
+    runFrames(2);
+    expect(frames).toHaveLength(0);
+
+    resize(WIDTH, HEIGHT);
+
+    expect(lastFrame().length).toBeGreaterThan(100);
+  });
+
   test("unmounting leaves no frame, observer or listener behind", () => {
-    const listened = [
-      [window, "pointermove"],
-      [document.documentElement, "pointerleave"],
-      [document, "visibilitychange"],
-    ] as const;
-    const spies = listened.map(([target, type]) => ({
-      type,
+    const targets = [window, document.documentElement, document];
+    const spies = targets.map((target) => ({
       added: spyOn(target, "addEventListener"),
       removed: spyOn(target, "removeEventListener"),
     }));
@@ -367,16 +395,23 @@ describe("particles", () => {
     expect(queued.size).toBe(0);
     expect(observers).toBe(0);
     expect(listenersOf(CALM).size).toBe(0);
-    for (const { type, added, removed } of spies) {
-      const listener = added.mock.calls.find(([name]) => name === type)?.[1];
-      expect(listener).toBeFunction();
-      expect(
-        removed.mock.calls.some(
-          ([name, removing]) => name === type && removing === listener,
-        ),
-      ).toBe(true);
+    const calls = spies.map(({ added, removed }) => ({
+      // React listens to it once per document, and never stops.
+      added: added.mock.calls.filter(([type]) => type !== "selectionchange"),
+      removed: removed.mock.calls,
+    }));
+    for (const { added, removed } of spies) {
       added.mockRestore();
       removed.mockRestore();
+    }
+    for (const { added, removed } of calls) {
+      expect(added.length).toBeGreaterThan(0);
+      for (const [type, listener] of added)
+        expect(
+          removed.some(
+            ([name, removing]) => name === type && removing === listener,
+          ),
+        ).toBe(true);
     }
   });
 

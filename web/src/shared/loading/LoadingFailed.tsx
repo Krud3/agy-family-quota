@@ -1,4 +1,5 @@
 import { useTexts } from "@/shared/i18n";
+import { Button } from "@/shared/ui";
 import styles from "./LoadingFailed.module.css";
 import { texts } from "./texts";
 
@@ -8,9 +9,9 @@ export function LoadingFailed({ onRetry }: { onRetry: () => void }) {
     <div role="alert">
       <h1 className={styles.title}>{t.failed}</h1>
       <p className={styles.advice}>{t.advice}</p>
-      <button type="button" className={styles.retry} onClick={onRetry}>
+      <Button size="medium" onClick={onRetry}>
         {t.retry}
-      </button>
+      </Button>
     </div>
   );
 }

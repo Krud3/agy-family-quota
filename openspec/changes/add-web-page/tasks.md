@@ -41,7 +41,7 @@
   - scenarios: page-shell › Less motion; page-shell › Out of sight; page-shell › Assistive technology
 - [ ] 2.4 List Shared's modules in the architecture test
   - type: integration
-  - touches: tests/architecture/frontend.test.ts
+  - touches: tests/architecture/frontend.test.ts, biome.json, web/src/shared/loading/**, web/src/shared/ui/**, web/src/shared/particles/**
   - after: 2.2, 2.3
   - verify: `bun test tests/architecture tests/no-raw-colors.test.ts` passes
 

@@ -13,15 +13,3 @@
   color: var(--color-text-soft);
   text-shadow: var(--shadow-halo);
 }
-
-.retry {
-  min-height: var(--size-control);
-  padding: 0 var(--space-20);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-button);
-  color: var(--color-on-button);
-  font: inherit;
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-}

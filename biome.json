@@ -3,5 +3,11 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": { "includes": ["**", "!.claude", "!.agents"] },
   "formatter": { "indentStyle": "space" },
-  "linter": { "domains": { "react": "recommended" } }
+  "linter": { "domains": { "react": "recommended" } },
+  "overrides": [
+    {
+      "includes": ["web/src/shared/brand/*.svg"],
+      "linter": { "rules": { "a11y": { "noSvgWithoutTitle": "off" } } }
+    }
+  ]
 }
