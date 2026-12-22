@@ -9,6 +9,7 @@ Facts this design rests on, checked on 2026-12-22 with `agy` 1.6.1 and Bun 1.4.2
 - **The hook's input** has `conversationId` and `transcriptPath`, and `rootConversationId` from CLI 1.5.22 and App 2.38.0 ([hooks](https://antigravity.google/docs/hooks/)).
 - **Transcripts** are at `<app data>/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl`. In 129 of them, each `PLANNER_RESPONSE` line had `step_index`, `created_at` (UTC, whole seconds), `model`, `input_tokens`, `cache_read_tokens` and `output_tokens`; every file ended in a newline; `step_index` only grew, with a few gaps; and no two replies of a file shared a second.
 - **A subagent has its own conversation folder**: 45 of the 129 had no user input and named the conversation that launched them. The docs don't say whether `Stop` fires for them, so nothing here depends on it.
+- **The whole hook, tried with real `agy` 1.6.2 turns** against the local database: the tokens of a turn and its subagent, and the quota, arrived equal to the transcripts and to `agy usage`. A waiting warning stayed silent under `agy -p`, showed once in the next normal session, and not in the turn after.
 - **A fork's transcript has only its own replies**, not the inherited ones: tried with `/fork` in `agy` 1.6.2.
 - **`hooks.json`** maps a group's name to an object with an optional `enabled` and a list of handlers per event. `Stop` and `PreInvocation` take the handlers directly, with no `matcher`. A handler has `type`, `command` and `timeout`, in seconds. A failing user hook is logged and ignored. The command runs through `sh`, or `cmd.exe` on Windows (same page).
 - **`agy usage --json`** gives `command.data.groups[].buckets[]`, each with `id` (`gemini-weekly`, `gemini-5h`, `3p-weekly`, `3p-5h`), `window` (`weekly`, `5h`), `remaining_fraction` and an optional `reset_time`.
@@ -150,7 +151,7 @@ It runs before every model call, so it leaves at once with `{}` when no warning 
 
 1. A `rootConversationId` that isn't empty and differs from `conversationId` is a subagent: `{}`.
 2. Under `agy -p`: `{}`.
-3. In one immediate transaction, take the waiting warnings out and drop the expired ones. Print them as one step, the texts joined by a space, each after the first with a capital, and the `agy-family-quota: ` prefix only once:
+3. In one immediate transaction, take the waiting warnings out, drop the expired ones and print the rest: a print that fails undoes it, so a warning nobody could read keeps waiting. They go as one step, the texts joined by a space, each after the first with a capital, and the `agy-family-quota: ` prefix only once:
 
 ```json
 {
@@ -175,7 +176,10 @@ As the specs show, in English like the rest of the project. The figures come fro
 - The check is a report with only a `report_id`: `report_usage` accepts it and stores no use.
 - Order: read and check `hooks.json`, ask, check with the database, write the folder, write `hooks.json` last.
 - **hooks.json**: written with 2 spaces to a temporary file in the same folder and renamed, through `realpath` when it's a link. The first change to an existing file leaves `hooks.json.agy-family-quota-backup`, byte for byte. A file that isn't valid UTF-8 counts as not valid. Our group is known by its name, so no other record is needed. A group's `enabled` is kept.
-- **remove** takes the group out first, then deletes the folder. A `hooks.json` left empty stays as `{}`. It reminds the member that the key works until it is revoked, with `supabase/README.md`.
+- The check isn't a send: its warnings are kept, it clears the last error, and `status` doesn't show it as a report.
+- On Windows, input that isn't a terminal while `MSYSTEM` is set is refused: Git Bash can show the key as it's typed.
+- **status** also reads the group's commands, and says the hook can't work when one is missing, when its Bun no longer exists, or when they run from another folder.
+- **remove** takes the group out first, then deletes the folder, trying for 30 seconds, since an upload may be using it. Behind a link it deletes only our files. If the hook was installed in another folder, it names it and ends with an error. A `hooks.json` left empty stays as `{}`. It reminds the member that the key works until it is revoked, with `supabase/README.md`.
 
 ### CI
 
