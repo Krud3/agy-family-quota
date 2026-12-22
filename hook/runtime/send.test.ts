@@ -183,7 +183,6 @@ test("The report is refused as invalid: it is set aside and the ones after it ar
   store.queueReport(report(SECOND));
 
   await sendAll(database.project);
-  await sendAll(database.project);
 
   expect(database.ids()).toEqual([FIRST, SECOND]);
   expect(store.status()).toEqual({
@@ -195,6 +194,10 @@ test("The report is refused as invalid: it is set aside and the ones after it ar
       message: "The database refused a report as invalid",
     },
   });
+
+  await sendAll(database.project);
+
+  expect(database.ids()).toEqual([FIRST, SECOND]);
 });
 
 test.each([301, 302, 303, 307, 308])(
