@@ -103,7 +103,7 @@ _Alternative:_ an auth hook that rejects unknown emails at sign-up. Rejected for
 
 - Groups are `gemini` and `claude_gpt`. Windows are `weekly` and `5h`. The hook translates `agy`'s ids, `gemini-*` and `3p-*`.
 - `usage` and `quota` are both optional. At most 50 entries of each, model names up to 100 characters, token counts from 0 to 1,000,000,000.
-- `reports(device_id, report_id)` is the primary key that makes a repeated report count once. `usage(device_id, report_id, model, used_at, input_tokens, cached_tokens, output_tokens)` refers to it.
+- `reports(device_id, report_id)` is the primary key that makes a repeated report count once. `usage(device_id, report_id, position, model, used_at, input_tokens, cached_tokens, output_tokens)` refers to it.
 - Times later than the server's become the server's.
 - The function takes one transaction-level advisory lock for the whole family. Reports are few and short, and it removes the races on weeks, warnings and gifts.
 
@@ -133,7 +133,7 @@ _Alternative:_ storing the cost with each use. Rejected: the weights are an esti
 
 ### Weeks
 
-- `quota_snapshots(device_id, read_at, quota_group, quota_window, remaining, resets_at)` stores a limit only when `remaining` or `resets_at` differs from the latest one by `read_at`, or when it is older than it.
+- `quota_snapshots(device_id, read_at, quota_group, quota_window, remaining, resets_at)` has one row per group, window and `read_at`; of two readings at the same moment, the last to arrive stays. A reading equal to the latest one adds no row and moves that row's `read_at` and `device_id` forward: if it were dropped, a different reading from in between that arrives late would pass for the latest. So `read_at` is when a level was last seen, not first. A limit whose `resets_at` isn't after its `read_at` has already reset: it's not stored, so a stale reading can't count for the next week, but it still opens its own week.
 - `quota_weeks(id, quota_group, starts_at, ends_at)`. A weekly limit with `remaining` under 1 and a `resets_at` an hour or more away from the `ends_at` of every week of that group opens one, with `starts_at` seven days before. An unused quota opens none, because its reset time isn't fixed yet.
 - A moment belongs to the week with the latest `starts_at` that contains it, so a week Google cuts short gives way to the new one without editing it. The current week is the one that contains now.
 - Use refers to a week by time, not by a stored id. So use that arrives before the first quota report of its week is counted once that report comes.
