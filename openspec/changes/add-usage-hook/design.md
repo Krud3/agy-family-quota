@@ -187,6 +187,7 @@ A second job in `check.yml`, `Hook (<system>)`, on `windows-latest` and `macos-l
 - [`agy` may quote the command its own way on Windows] → CI only shows that `cmd.exe` accepts it. The real check is on the owner's Windows, in step 5.
 - [The `-p` check depends on `agy` being an ancestor, and a shared `agy` server may not have the flag] → The warning is then shown during a print run, where `PreInvocation`'s message changed nothing in the trials. The cost is one warning nobody saw.
 - [`agy usage` could itself run the hook] → It runs with `AGY_FAMILY_QUOTA_UPLOAD=1` in its environment, and `stop` starts no upload when it is set.
+- [A clock corrected backwards and then a rewind past the last counted reply can count a reply twice or miss one] → Accepted: it takes both in one conversation, and avoiding it means saving every reply counted.
 - [The App's forks may copy the inherited replies, which would count them twice] → Checked in step 5, on a machine with the App.
 - [Two installations, such as WSL and Windows, are two devices] → Each has its key and its own data, and each counts only its own transcripts.
 - [Use after the last `Stop` is unknown until the next one] → It is counted the next time an agent finishes.
