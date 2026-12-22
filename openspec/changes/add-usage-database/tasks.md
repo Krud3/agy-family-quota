@@ -26,7 +26,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 
 ## 3. Shares and gifts
 
-- [ ] 3.1 The `gifts` table and the `week_shares` and `quota_status` views
+- [x] 3.1 The `gifts` table and the `week_shares` and `quota_status` views
   - type: tdd
   - model: opus
   - effort: medium
