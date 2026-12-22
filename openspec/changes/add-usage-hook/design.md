@@ -62,7 +62,7 @@ The runtime finds the folder from its own location. A copy, and not the repo's f
 
 POSIX: `'<bun>' --config='<folder>/bunfig.toml' --no-env-file '<folder>/hook.js' stop`, each path in single quotes, a quote inside written `'\''`.
 
-Windows: `call "<bun>" --config="<folder>\bunfig.toml" --no-env-file "<folder>\hook.js" stop`. It starts with `call` because `cmd /c` drops the first and last quote of a line that starts with one.
+Windows: `call "<bun>" --config="<folder>\bunfig.toml" --no-env-file "<folder>\hook.js" stop`. It starts with `call` because `cmd /c` drops the first and last quote of a line that starts with one. `call` reads the line twice, which changes `%` and `^`, so a path with either is refused.
 
 `<bun>` is `process.execPath`, since an app opened from the desktop may not have Bun in its `PATH`. The group:
 
@@ -134,10 +134,12 @@ Group: an `id` starting with `gemini-` is `gemini`, one starting with `3p-` is `
 
 | Answer                                 | The report                      | Goes on |
 | -------------------------------------- | ------------------------------- | ------- |
-| 2xx                                    | deleted, and its warnings saved | yes     |
+| 2xx with a `warnings` list             | deleted, and its warnings saved | yes     |
 | an error whose body has `code` `22023` | set aside as refused            | yes     |
 | `code` `28000`, the key                | waits                           | no      |
 | anything else, or no answer            | waits                           | no      |
+
+A 2xx without the list isn't the database's, such as a Wi-Fi login page, and sending a report again is harmless.
 
 Deleting the report and saving its warnings is one transaction, and the warnings are saved only by the process that deleted it. So two processes sending the same report save them once. The last success and the last error, as a short text of ours without the server's body, are kept for `status`.
 
@@ -171,7 +173,7 @@ As the specs show, in English like the rest of the project. The figures come fro
 - The address must be `https://`, or `http://` to `127.0.0.1` or `localhost`. A key starting with `sb_secret_`, or a JWT whose `role` is `service_role`, is refused before anything is sent.
 - The check is a report with only a `report_id`: `report_usage` accepts it and stores no use.
 - Order: read and check `hooks.json`, ask, check with the database, write the folder, write `hooks.json` last.
-- **hooks.json**: written with 2 spaces to a temporary file in the same folder and renamed, through `realpath` when it's a link. The first change to an existing file leaves `hooks.json.agy-family-quota-backup`. Our group is known by its name, so no other record is needed. A group's `enabled` is kept.
+- **hooks.json**: written with 2 spaces to a temporary file in the same folder and renamed, through `realpath` when it's a link. The first change to an existing file leaves `hooks.json.agy-family-quota-backup`, byte for byte. A file that isn't valid UTF-8 counts as not valid. Our group is known by its name, so no other record is needed. A group's `enabled` is kept.
 - **remove** takes the group out first, then deletes the folder. A `hooks.json` left empty stays as `{}`. It reminds the member that the key works until it is revoked, with `supabase/README.md`.
 
 ### CI
