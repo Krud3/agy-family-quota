@@ -326,6 +326,19 @@ describe("Answering from the page", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  test("doesn't say to try again when the answer did arrive", async () => {
+    gifts = [gift("1", "bruno", "ana")];
+    await open();
+    backend.disconnect("answer_gift");
+    close("1", "accepted");
+    await press("Give 5 points");
+    await waitFor(() =>
+      expect(closed().map(said)).toEqual([
+        "Ana to Bruno: 5 points of GeminiAccepted",
+      ]),
+    );
+  });
+
   test("Two quick presses", async () => {
     gifts = [gift("1", "bruno", "ana")];
     await open();

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { GiftsProvider, useRequestsToAnswer } from "@/entities/gift";
 import { loadWeek } from "@/entities/week";
 import type { Tables } from "@/shared/api";
@@ -64,7 +64,7 @@ test("counts what others ask the member in the current weeks", async () => {
 test("asks for no gifts when no group has a current week", async () => {
   backend.rows("week_shares", []);
   open();
-  await Bun.sleep(20);
+  await act(() => Bun.sleep(20));
   expect(screen.getByRole("status").textContent).toBe("0");
   expect(backend.requestsTo("week_shares")).toHaveLength(1);
   expect(backend.requestsTo("gifts")).toEqual([]);
