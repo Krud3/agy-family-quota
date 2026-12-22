@@ -47,7 +47,7 @@
   - touches: hook/runtime/send.ts, hook/runtime/send.test.ts
   - after: 1.1
   - scenarios: usage-collection › No connection; usage-collection › The answer got lost; usage-collection › The key is refused; usage-collection › The report is refused as invalid; usage-collection › The server redirects
-- [ ] 2.3 `warnings.ts`: each warning's text and the message to show
+- [x] 2.3 `warnings.ts`: each warning's text and the message to show
   - type: tdd
   - model: sonnet
   - effort: low
