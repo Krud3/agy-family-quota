@@ -1,0 +1,6 @@
+:root {
+  color-scheme: light dark;
+  --color-background: light-dark(#ffffff, #16181d);
+  --color-text: light-dark(#1c1e22, #eceef2);
+  --font-body: system-ui, sans-serif;
+}

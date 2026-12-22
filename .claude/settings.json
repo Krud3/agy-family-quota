@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(scripts/check.sh *)",
+      "Bash(scripts/dev/up.sh *)",
+      "Bash(scripts/dev/test.sh *)",
+      "Bash(scripts/dev/clean.sh *)"
+    ]
+  },
+  "sandbox": {
+    "excludedCommands": [
+      "scripts/check.sh *",
+      "scripts/dev/up.sh *",
+      "scripts/dev/test.sh *",
+      "scripts/dev/clean.sh *",
+      "bun run supabase *"
+    ]
+  }
+}

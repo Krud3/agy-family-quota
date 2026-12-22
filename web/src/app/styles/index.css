@@ -1,0 +1,8 @@
+@import "../../shared/theme/tokens.css";
+
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
