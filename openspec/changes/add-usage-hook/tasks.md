@@ -74,7 +74,7 @@
 
 ## 4. Finish
 
-- [ ] 4.1 The hook's tests on Windows and macOS in CI
+- [x] 4.1 The hook's tests on Windows and macOS in CI
   - type: integration
   - touches: .github/workflows/check.yml
   - after: 3.2
