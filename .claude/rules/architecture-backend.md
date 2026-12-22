@@ -24,6 +24,7 @@ The backend is a Supabase database and a Bun hook that reports to it. There is n
 - Only the member's device, the time, the model, the tokens and the remaining quota leave the machine. Never a prompt, a response, a file path or a repository name.
 - The hook never makes the agent wait: the upload and `agy usage` run in a background process.
 - The installer changes only its own group in `hooks.json`, and can remove it.
+- The hook and the installer work on a machine without nen: they never read, call or require anything from it, and `hooks.json` may not exist yet.
 - `hook/` and `web/` don't import from each other.
 
 No test checks these boundaries as a whole.

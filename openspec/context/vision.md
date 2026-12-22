@@ -28,6 +28,7 @@ Agreed with the owner on 2026-12-21:
 
 Agreed with the owner while setting up the repo, on 2026-12-21:
 
+- **The tool works with or without nen**, because the owner may be the only member who uses it. The hook, the installer and the frontend never read, call or require anything from nen. Where nen's hooks are present, the installer leaves them alone; where there's no `hooks.json`, it creates one.
 - **Three folders:** `web/` for the frontend, `hook/` for the hook and its installer, `supabase/` for the database, so the hook stays free of the frontend's packages.
 - **Feature-Sliced Design in the frontend**, because it's a new application and no framework sets its structure. A test checks the imports.
 - **No hexagonal architecture in the backend**, because the logic lives in SQL and row-level security, where ports and fakes would protect little. `.claude/rules/architecture-backend.md` holds its rules instead.
@@ -88,6 +89,7 @@ Steps 2 to 4 are one OpenSpec change each, applied with `/nen:orchestrate`.
 
 ## Open
 
+- **How members get Bun.** The hook and the installer run on Bun, which a member's machine may not have. Step 3 decides between asking each member to install it and shipping a compiled executable for each system.
 - **How a warning is shown**, from step 0.
 - **Supabase's GitHub integration** applies the schema on each push, so a merge would change the live database. It's off until step 2 decides.
 - **Model weights.** Antigravity doesn't publish what each model costs in quota. A proposal: public API prices as weights, checked against how `remaining_fraction` moves.
