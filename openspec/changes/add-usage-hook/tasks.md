@@ -64,7 +64,7 @@
   - touches: hook/runtime/upload.ts, hook/runtime/upload.test.ts, hook/runtime/main.ts, hook/runtime/main.test.ts, hook/setup/bundle.ts, hook/setup/bundle.test.ts
   - after: 1.2, 1.3, 2.1, 2.2, 2.3
   - scenarios: usage-collection › A conversation with private content; usage-collection › A slow connection; usage-collection › Something unexpected; usage-collection › A project with its own Bun settings; warning-display › The next turn; warning-display › A subagent
-- [ ] 3.2 The installer: `install`, `status` and `remove`
+- [x] 3.2 The installer: `install`, `status` and `remove`
   - type: tdd
   - model: opus
   - effort: high
