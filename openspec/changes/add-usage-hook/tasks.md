@@ -68,7 +68,7 @@
   - type: tdd
   - model: opus
   - effort: high
-  - touches: hook/setup/main.ts, hook/setup/main.test.ts
+  - touches: hook/setup/main.ts, hook/setup/main.test.ts, hook/setup/command.ts, hook/setup/command.test.ts, hook/setup/hooks-file.ts, hook/setup/hooks-file.test.ts, hook/runtime/store.ts, hook/runtime/store.test.ts
   - after: 1.4, 3.1
   - scenarios: hook-installation › The first installation; hook-installation › The device key is wrong; hook-installation › No connection; hook-installation › An address without encryption; hook-installation › A secret key by mistake; hook-installation › Updating; hook-installation › The repo is gone; hook-installation › Typing the key; hook-installation › Everything is fine; hook-installation › Reports are waiting; hook-installation › Not installed; hook-installation › The saved data; hook-installation › It wasn't installed
 
