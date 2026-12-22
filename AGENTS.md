@@ -5,7 +5,7 @@ Shows four people who share one Google AI plan how much of its Antigravity quota
 ## Structure
 
 - `web/`: the Vite and React frontend, a Bun workspace with its own `package.json`
-- `hook/`: the Antigravity hook and its installer, with no dependencies. It starts with the plan's step 3
+- `hook/`: the Antigravity hook and its installer, with no dependencies. `hook/README.md` is the member's guide
 - `supabase/`: the local configuration, the migrations, the pgTAP tests, and the owner's guide to the real project
 - `tests/`: checks on the whole repo, such as the frontend's import rule and raw colors
 

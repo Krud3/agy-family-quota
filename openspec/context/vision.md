@@ -58,6 +58,12 @@ Settled while building the database, on 2026-12-22:
 - **The plan's verdict.** Move up when a group reached its limit, 1% or less left, in two or more of the month's weeks. Move down when no week of either group used more than 20%. Otherwise stay. A month where no group has two finished weeks gets no verdict. Two weeks at the limit are a pattern and one can be an exception, and 20% leaves room for a smaller plan.
 - **Supabase's GitHub integration stays off.** The owner applies each migration by hand after its merge, with `supabase/README.md`, so a merge never changes the real database on its own.
 
+Settled while building the hook, on 2026-12-22:
+
+- **Each member installs Bun**, for now, because a compiled executable for each system needs a release process, and only the owner uses the tool yet. A member who can't or won't install Bun reopens it: the hook is already one file, which leaves an executable one step away.
+- **One local database for the hook's data**, `state.sqlite`, for what was counted, the reports waiting and the warnings, because several agents can finish at once and a report must be neither lost nor counted twice.
+- **Every transcript on the machine is read each time**, and only what is new in it is counted, because a subagent has its own conversation, and the docs don't say whether `Stop` fires for it or for a session that is closed abruptly.
+
 ## How it works
 
 ### The hook
@@ -75,7 +81,7 @@ The upload and `agy usage` run in a background process, so the agent doesn't wai
 
 ### The installer
 
-A Bun script for all three systems. It adds its own group to `hooks.json` and nothing else, keeps a record and a backup the way nen's `apply.ts` does, and can remove its group. The device key is saved outside the repo, in the user's config folder. On the owner's machine it sits next to nen's own hooks without changing them.
+A Bun script for all three systems. It adds its own group to `hooks.json` and nothing else, keeps a backup of the file, and can remove its group. The device key is saved outside the repo, in the user's config folder. On the owner's machine it sits next to nen's own hooks without changing them.
 
 ### The database
 
@@ -116,7 +122,7 @@ Steps 2 to 4 are one OpenSpec change each, applied with `/nen:orchestrate`.
 
 ## Open
 
-- **How members get Bun.** The hook and the installer run on Bun, which a member's machine may not have. Step 3 decides between asking each member to install it and shipping a compiled executable for each system.
 - **How the App shows a warning**, from step 5.
+- **Whether the App's forks repeat the replies they inherit**, which would count them twice, from step 5. The CLI's forks have only their own.
 - **How close the prices are to Google's own weights**, checked against how `remaining_fraction` moves once there is real use, in step 5.
 - **Pausing.** A free Supabase project with little activity for a week may pause ([pausing](https://supabase.com/docs/guides/platform/free-project-pausing)), and is restored from the dashboard.
