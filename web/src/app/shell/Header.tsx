@@ -8,7 +8,13 @@ import styles from "./Header.module.css";
 import { texts } from "./texts";
 
 /** Only a member has `tabs`, and only a member sees the icon. */
-export function Header({ tabs }: { tabs?: ReactNode }) {
+export function Header({
+  tabs,
+  canSignOut,
+}: {
+  tabs?: ReactNode;
+  canSignOut: boolean;
+}) {
   const t = useTexts(texts);
   return (
     <header className={styles.header}>
@@ -25,9 +31,11 @@ export function Header({ tabs }: { tabs?: ReactNode }) {
         <div className={styles.actions}>
           <LanguageSwitch />
           <LookSwitch />
-          <Button variant="text" onClick={signOut}>
-            {t.signOut}
-          </Button>
+          {canSignOut && (
+            <Button variant="text" onClick={signOut}>
+              {t.signOut}
+            </Button>
+          )}
         </div>
         {tabs}
       </div>

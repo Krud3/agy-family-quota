@@ -9,8 +9,11 @@ export type MemberGateProps = {
   signedOut: (unfinished: boolean) => ReactNode;
   /** For an account that belongs to no active member. */
   outside: (email: string) => ReactNode;
-  /** Goes around the loading state and its error, while it isn't known who the visitor is. */
-  waiting: (content: ReactNode) => ReactNode;
+  /**
+   * Goes around the loading state and its error, while it isn't known who the visitor is.
+   * `canSignOut` is false until there may be a session to leave.
+   */
+  waiting: (content: ReactNode, canSignOut: boolean) => ReactNode;
   /** For a member. Mounted anew for each account, so its state never passes to another one. */
   children: ReactNode;
 };
@@ -31,9 +34,9 @@ function MemberOnly({
   });
   const family = useLoad(load);
 
-  if (family.status === "loading") return waiting(<Loading />);
+  if (family.status === "loading") return waiting(<Loading />, true);
   if (family.status === "failed") {
-    return waiting(<LoadingFailed onRetry={family.reload} />);
+    return waiting(<LoadingFailed onRetry={family.reload} />, true);
   }
   if (!family.data) return outside(account.email);
   return <ReaderContext value={family.data}>{children}</ReaderContext>;
@@ -45,10 +48,13 @@ export function MemberGate({ signedOut, ...gate }: MemberGateProps) {
 
   switch (session.status) {
     case "loading":
-      return gate.waiting(<Loading />);
+      return gate.waiting(<Loading />, false);
     case "failed":
       // Asking again within a minute gets the client's cached failure. A new page starts without it.
-      return gate.waiting(<LoadingFailed onRetry={() => location.reload()} />);
+      return gate.waiting(
+        <LoadingFailed onRetry={() => location.reload()} />,
+        true,
+      );
     case "signed-out":
       return signedOut(session.unfinished);
     case "signed-in":

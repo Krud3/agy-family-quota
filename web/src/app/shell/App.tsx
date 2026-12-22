@@ -22,11 +22,19 @@ const PAGES: Record<View, ComponentType> = {
   devices: DevicesPage,
 };
 
-function Frame({ tabs, children }: { tabs?: ReactNode; children: ReactNode }) {
+function Frame({
+  tabs,
+  canSignOut,
+  children,
+}: {
+  tabs?: ReactNode;
+  canSignOut: boolean;
+  children: ReactNode;
+}) {
   return (
     <div className={styles.app}>
       <Particles variant="page" />
-      <Header tabs={tabs} />
+      <Header tabs={tabs} canSignOut={canSignOut} />
       <main className={styles.main}>{children}</main>
     </div>
   );
@@ -37,7 +45,7 @@ function MemberViews() {
   const Page = PAGES[useAddress()];
   return (
     <GiftsProvider memberId={id} loadWeek={loadWeek}>
-      <Frame tabs={<Tabs />}>
+      <Frame tabs={<Tabs />} canSignOut>
         <Page />
       </Frame>
     </GiftsProvider>
@@ -51,7 +59,9 @@ export function App() {
         <MemberGate
           signedOut={(unfinished) => <SignInPage unfinished={unfinished} />}
           outside={(email) => <OutsideFamilyPage email={email} />}
-          waiting={(content) => <Frame>{content}</Frame>}
+          waiting={(content, canSignOut) => (
+            <Frame canSignOut={canSignOut}>{content}</Frame>
+          )}
         >
           <MemberViews />
         </MemberGate>
