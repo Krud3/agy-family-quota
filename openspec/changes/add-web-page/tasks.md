@@ -92,7 +92,7 @@
   - touches: web/src/app/**, web/src/pages/home/**
   - after: 3.3, 3.4, 3.5
   - scenarios: web-access › A visitor who isn't signed in; web-access › Coming back as a member; web-access › Signing out from the header; page-shell › Changing view; page-shell › Opening an address directly; page-shell › Requests waiting; page-shell › Switching the language
-- [ ] 4.2 Hosting: `vercel.json`, and the build's checks on the two variables and on the development sign-in
+- [x] 4.2 Hosting: `vercel.json`, and the build's checks on the two variables and on the development sign-in
   - type: infra
   - model: sonnet
   - effort: medium
