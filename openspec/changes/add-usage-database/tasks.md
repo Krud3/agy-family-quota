@@ -93,7 +93,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
   - after: 4.2
   - verify: "The database" describes the tables of the design. The model weights, the plan verdict's thresholds and Supabase's GitHub integration move from "Open" to dated decisions with their reasons
 
-- [ ] 5.4 Final verification
+- [x] 5.4 Final verification
   - type: integration
   - touches: —
   - after: 4.3, 5.1, 5.2, 5.3
