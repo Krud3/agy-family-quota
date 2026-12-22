@@ -9,6 +9,7 @@ Facts this design rests on, checked on 2026-12-22 with `agy` 1.6.1 and Bun 1.4.2
 - **The hook's input** has `conversationId` and `transcriptPath`, and `rootConversationId` from CLI 1.5.22 and App 2.38.0 ([hooks](https://antigravity.google/docs/hooks/)).
 - **Transcripts** are at `<app data>/brain/<conversation id>/.system_generated/logs/transcript_full.jsonl`. In 129 of them, each `PLANNER_RESPONSE` line had `step_index`, `created_at` (UTC, whole seconds), `model`, `input_tokens`, `cache_read_tokens` and `output_tokens`; every file ended in a newline; `step_index` only grew, with a few gaps; and no two replies of a file shared a second.
 - **A subagent has its own conversation folder**: 45 of the 129 had no user input and named the conversation that launched them. The docs don't say whether `Stop` fires for them, so nothing here depends on it.
+- **A fork's transcript has only its own replies**, not the inherited ones: tried with `/fork` in `agy` 1.6.2.
 - **`hooks.json`** maps a group's name to an object with an optional `enabled` and a list of handlers per event. `Stop` and `PreInvocation` take the handlers directly, with no `matcher`. A handler has `type`, `command` and `timeout`, in seconds. A failing user hook is logged and ignored. The command runs through `sh`, or `cmd.exe` on Windows (same page).
 - **`agy usage --json`** gives `command.data.groups[].buckets[]`, each with `id` (`gemini-weekly`, `gemini-5h`, `3p-weekly`, `3p-5h`), `window` (`weekly`, `5h`), `remaining_fraction` and an optional `reset_time`.
 - **Bun reads `bunfig.toml` and `.env` from the folder it starts in**, and a `preload` there runs its code. `--config=<file>` and `--no-env-file` stop both.
@@ -90,7 +91,7 @@ Reads stdin, starts `upload <transcriptPath> <conversationId>` detached (`stdio:
 5. In one immediate transaction: read what changed, move the cursors, and save the reports with a random UUID each. The quota goes in the last one. A crash leaves either everything or nothing done.
 6. Send the waiting reports, oldest first.
 
-**Cursor.** Per transcript: its size when read, and the `created_at` and `step_index` of the last reply counted. A reply is new when its `(created_at, step_index)` is greater. After a rewind `step_index` may repeat, but time goes on. A transcript with no cursor counts replies from the installation time, saved once and kept by later installations. Without a cursor, a file last modified before that time isn't opened. Only text up to the last newline is read. A line that isn't valid JSON, or a reply without its fields, is skipped.
+**Cursor.** Per transcript: its size when read, and the `created_at` and `step_index` of the last reply counted. The replies after that one in the file are new, whatever their time, since a clock can be corrected backwards. If it isn't in the file, the conversation was rewound past it, and a reply is new when its `(created_at, step_index)` is greater. A transcript with no cursor counts replies from the installation time, saved once and kept by later installations. Without a cursor, a file last modified before that time isn't opened. Only text up to the last newline is read. A line that isn't valid JSON, or a reply without its fields, is skipped.
 
 **Entries.** One per model and UTC hour, with the sums and the last `created_at` as `used_at`. `input_tokens` goes as is, `cache_read_tokens` as `cached_tokens`: the transcript already leaves the cached ones out of the input.
 
@@ -185,7 +186,8 @@ A second job in `check.yml`, `Hook (<system>)`, on `windows-latest` and `macos-l
 - [The transcript isn't a documented format, and an update may change it] → What isn't recognized is skipped, the session goes on, and `status` shows when it last sent something. The figures would stop, not go wrong.
 - [`agy` may quote the command its own way on Windows] → CI only shows that `cmd.exe` accepts it. The real check is on the owner's Windows, in step 5.
 - [The `-p` check depends on `agy` being an ancestor, and a shared `agy` server may not have the flag] → The warning is then shown during a print run, where `PreInvocation`'s message changed nothing in the trials. The cost is one warning nobody saw.
-- [`agy usage` could itself run the hook] → It uses no tokens, so the second upload finds nothing new and stops before calling `agy`.
+- [`agy usage` could itself run the hook] → It runs with `AGY_FAMILY_QUOTA_UPLOAD=1` in its environment, and `stop` starts no upload when it is set.
+- [The App's forks may copy the inherited replies, which would count them twice] → Checked in step 5, on a machine with the App.
 - [Two installations, such as WSL and Windows, are two devices] → Each has its key and its own data, and each counts only its own transcripts.
 - [Use after the last `Stop` is unknown until the next one] → It is counted the next time an agent finishes.
 - [Something running as the member can read the key] → With it, it could only send false usage. The owner revokes it.
