@@ -51,7 +51,7 @@ The default grants are revoked, so the seed grants `usage` on `tests` and `execu
 ### Access
 
 - Tables, views and callable functions are in `public`. Internal functions are in `private`, which the API doesn't expose and where no API role has `usage`: policies and views only need `execute` on the function they call.
-- The first migration revokes the default grants with `alter default privileges`, for tables and functions, from `anon`, `authenticated` and `public`. Each migration then grants exactly what it needs.
+- The first migration revokes the default grants with `alter default privileges`, for tables, functions and sequences, from `anon`, `authenticated` and `public`. Each migration then grants exactly what it needs.
 - `anon` can execute `report_usage` and nothing else. `authenticated` gets `select` on the views and tables below and `execute` on the member operations.
 - Every table has row-level security with one read policy, `private.is_member()`: the account is linked to an active member. There are no write policies or write grants. `reports` and `warnings` have no policy or grant at all.
 - `members.email` and `devices.key_hash` are left out of the column grants, so reading them is refused.
