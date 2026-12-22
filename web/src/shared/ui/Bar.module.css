@@ -1,0 +1,47 @@
+.bar {
+  position: relative;
+  height: var(--size-bar);
+  margin-top: var(--space-8);
+}
+
+.track,
+.fill,
+.near,
+.reached,
+.mark {
+  position: absolute;
+  top: 0;
+}
+
+.track,
+.fill,
+.near,
+.reached {
+  left: 0;
+  height: var(--size-bar);
+  border-radius: 0 var(--radius-bar) var(--radius-bar) 0;
+}
+
+.track {
+  background: var(--color-bar-share);
+}
+
+.fill {
+  background: var(--color-bar);
+}
+
+.near {
+  background: var(--color-bar-near);
+}
+
+.reached {
+  background: var(--color-bar-reached);
+}
+
+.mark {
+  top: calc(-1 * var(--space-3));
+  width: var(--size-bar-mark-width);
+  height: var(--size-bar-mark-height);
+  margin-left: calc(var(--size-bar-mark-width) / -2);
+  background: var(--color-bar-mark);
+}

@@ -1,0 +1,80 @@
+.row {
+  border-bottom: var(--border-line);
+}
+
+.figures,
+.narrow {
+  padding: var(--space-14) 0;
+}
+
+.wide {
+  padding: var(--space-16) 0;
+}
+
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-12);
+}
+
+.wide .line {
+  gap: var(--space-12);
+}
+
+.narrow .line {
+  gap: var(--space-10) var(--space-16);
+}
+
+.main {
+  min-width: 0;
+}
+
+.wide .main {
+  flex: 1 1 var(--width-row-text);
+}
+
+.narrow .main {
+  flex: 1 1 var(--width-row-name);
+}
+
+.medium {
+  font-weight: var(--font-weight-medium);
+}
+
+.semibold {
+  font-weight: var(--font-weight-semibold);
+}
+
+.bold {
+  font-weight: var(--font-weight-bold);
+}
+
+.mark {
+  margin-left: var(--space-10);
+}
+
+.detail,
+.note {
+  color: var(--color-text-soft);
+}
+
+.detail {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+}
+
+.end {
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-8);
+}
+
+.note {
+  margin-top: var(--space-6);
+  font-size: var(--font-size-caption);
+}

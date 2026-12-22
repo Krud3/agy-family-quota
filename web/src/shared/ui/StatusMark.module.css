@@ -1,0 +1,21 @@
+.status {
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.near,
+.reached {
+  width: var(--size-icon-state);
+  height: var(--size-icon-state);
+  margin-right: var(--space-5);
+  vertical-align: -1px;
+}
+
+.near {
+  fill: var(--color-bar-near);
+}
+
+.reached {
+  fill: var(--color-bar-reached);
+}
