@@ -4,7 +4,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 
 ## 1. Members
 
-- [ ] 1.1 Members, account linking, devices and their keys, the default grants, and the test helpers in the seed
+- [x] 1.1 Members, account linking, devices and their keys, the default grants, and the test helpers in the seed
   - type: tdd
   - model: opus
   - effort: high
