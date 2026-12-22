@@ -50,7 +50,7 @@ let bin: string;
 let cleanups: (() => unknown)[];
 
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), "agy setup ")));
+  root = realpathSync.native(mkdtempSync(join(tmpdir(), "agy setup ")));
   home = join(root, "Jo Doe");
   folder = IS_WINDOWS
     ? join(home, "AppData", "Roaming", "agy-family-quota")
