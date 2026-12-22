@@ -146,7 +146,10 @@ test("There is no file: it is created with only this hook", async () => {
 
   expect(await saved()).toStrictEqual({ "agy-family-quota": OURS });
   expect(await readdir(folder)).toEqual(["hooks.json"]);
-  expect(await readHookGroup(path)).toEqual({ enabled: true });
+  expect(await readHookGroup(path)).toEqual({
+    enabled: true,
+    commands: COMMANDS,
+  });
 });
 
 test("There is no file: a link to one not created yet stays a link", async () => {
@@ -256,14 +259,17 @@ test("Installing twice: the file has the hook once, with the latest commands", a
 
 test("The member had turned it off: it stays off", async () => {
   await save({ "agy-family-quota": { enabled: false } });
-  expect(await readHookGroup(path)).toEqual({ enabled: false });
+  expect(await readHookGroup(path)).toEqual({ enabled: false, commands: {} });
 
   await writeHookGroup(path, COMMANDS);
 
   expect(await saved()).toStrictEqual({
     "agy-family-quota": { enabled: false, ...OURS },
   });
-  expect(await readHookGroup(path)).toEqual({ enabled: false });
+  expect(await readHookGroup(path)).toEqual({
+    enabled: false,
+    commands: COMMANDS,
+  });
 });
 
 test("Removing next to other hooks: only this hook's group is gone", async () => {
@@ -298,4 +304,18 @@ test("Removing next to other hooks: without a file none is created", async () =>
   expect(await removeHookGroup(path)).toBe(false);
 
   expect(await readdir(root)).toEqual([]);
+});
+
+test.each([
+  ["no handlers", { Stop: [], PreInvocation: [] }],
+  ["handlers that aren't a list", { Stop: "run stop", PreInvocation: null }],
+  [
+    "handlers without a command",
+    { Stop: [null, 1], PreInvocation: [{ type: "command", command: 7 }] },
+  ],
+  ["a handler of another type", { Stop: [{ type: "url", command: "x" }] }],
+])("a group with %s has no commands", async (_, group) => {
+  await save({ "agy-family-quota": group });
+
+  expect(await readHookGroup(path)).toEqual({ enabled: true, commands: {} });
 });

@@ -11,7 +11,7 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hookCommand } from "./command.ts";
+import { hookCommand, readHookCommand } from "./command.ts";
 
 let root: string;
 
@@ -134,3 +134,64 @@ test.each([
     expect(() => build("linux")).not.toThrow();
   },
 );
+
+test.each([
+  [
+    "linux",
+    "/home/Jo Doe/.bun/bin/bun",
+    "/home/Jo Doe/.config/agy-family-quota",
+  ],
+  ["linux", "/opt/bun", "/home/O'Brien 'Jr'/agy-family-quota"],
+  ["darwin", "/Users/O'Brien/bun", '/Users/a\\b "c" $d/agy-family-quota'],
+  [
+    "win32",
+    String.raw`C:\Users\Jo Doe\.bun\bin\bun.exe`,
+    String.raw`C:\Users\Jo Doe\AppData\Roaming\agy-family-quota`,
+  ],
+  [
+    "win32",
+    String.raw`C:\Users\O'Brien\bun.exe`,
+    String.raw`\\server\O'Brien\agy-family-quota`,
+  ],
+] as const)(
+  "a command written on %s is read back: %s, %s",
+  (platform, bunPath, folder) => {
+    for (const subcommand of ["stop", "before-turn"] as const) {
+      const line = hookCommand({ platform, bunPath, folder, subcommand });
+
+      expect(readHookCommand(line, platform)).toEqual({
+        bunPath,
+        folder,
+        subcommand,
+      });
+    }
+  },
+);
+
+test("a command this hook didn't write isn't read", () => {
+  const posix = "'/b/bun' --config='/f/bunfig.toml' --no-env-file '/f/hook.js'";
+  const windows = String.raw`"C:\b\bun.exe" --config="C:\f\bunfig.toml" --no-env-file "C:\f\hook.js"`;
+  expect(readHookCommand(`${posix} stop`, "linux")).toBeDefined();
+  expect(readHookCommand(`call ${windows} stop`, "win32")).toBeDefined();
+
+  for (const line of [
+    "",
+    "notify",
+    posix,
+    `${posix} upload`,
+    `${posix} stop; rm -r /`,
+    `call ${posix} stop`,
+    `${posix.replace("hook.js", "other.js")} stop`,
+    `${posix.replace("/f/bunfig", "/g/bunfig")} stop`,
+  ]) {
+    expect(readHookCommand(line, "linux")).toBeUndefined();
+  }
+  for (const line of [
+    `${windows} stop`,
+    `call ${windows} stop & notify`,
+    `call ${windows.replace("C:\\b", "C:\\%b%")} stop`,
+    `${posix} stop`,
+  ]) {
+    expect(readHookCommand(line, "win32")).toBeUndefined();
+  }
+});
