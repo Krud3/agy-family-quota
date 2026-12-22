@@ -1,0 +1,6 @@
+.icon {
+  display: block;
+  flex: none;
+  width: var(--size-app-icon);
+  height: var(--size-app-icon);
+}

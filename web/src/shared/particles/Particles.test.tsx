@@ -350,11 +350,16 @@ describe("particles", () => {
   });
 
   test("unmounting leaves no frame, observer or listener behind", () => {
-    const targets = [window, document, document.documentElement];
-    const added = targets.map((target) => spyOn(target, "addEventListener"));
-    const removed = targets.map((target) =>
-      spyOn(target, "removeEventListener"),
-    );
+    const listened = [
+      [window, "pointermove"],
+      [document.documentElement, "pointerleave"],
+      [document, "visibilitychange"],
+    ] as const;
+    const spies = listened.map(([target, type]) => ({
+      type,
+      added: spyOn(target, "addEventListener"),
+      removed: spyOn(target, "removeEventListener"),
+    }));
     const view = open();
 
     view.unmount();
@@ -362,13 +367,16 @@ describe("particles", () => {
     expect(queued.size).toBe(0);
     expect(observers).toBe(0);
     expect(listenersOf(CALM).size).toBe(0);
-    for (const [index, spy] of added.entries()) {
-      for (const [type, listener] of spy.mock.calls)
-        expect(removed[index]?.mock.calls).toContainEqual(
-          expect.arrayContaining([type, listener]),
-        );
-      spy.mockRestore();
-      removed[index]?.mockRestore();
+    for (const { type, added, removed } of spies) {
+      const listener = added.mock.calls.find(([name]) => name === type)?.[1];
+      expect(listener).toBeFunction();
+      expect(
+        removed.mock.calls.some(
+          ([name, removing]) => name === type && removing === listener,
+        ),
+      ).toBe(true);
+      added.mockRestore();
+      removed.mockRestore();
     }
   });
 

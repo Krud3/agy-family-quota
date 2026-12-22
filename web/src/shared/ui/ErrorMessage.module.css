@@ -1,0 +1,11 @@
+.error {
+  font-size: var(--font-size-small);
+}
+
+.icon {
+  width: var(--size-icon-state);
+  height: var(--size-icon-state);
+  margin-right: var(--space-6);
+  vertical-align: -1px;
+  fill: var(--color-error-mark);
+}
