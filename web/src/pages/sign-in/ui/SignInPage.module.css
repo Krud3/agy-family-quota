@@ -1,0 +1,10 @@
+.error {
+  text-shadow: var(--shadow-halo);
+}
+
+.google {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-left: calc(-1 * var(--space-22));
+}

@@ -1,0 +1,16 @@
+.panel {
+  max-width: 100%;
+  padding: var(--space-20);
+  border-radius: var(--radius-panel);
+  background: var(--color-panel);
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-weight: var(--font-weight-medium);
+}
+
+.advice {
+  margin-top: var(--space-4);
+  color: var(--color-text-soft);
+}
