@@ -33,7 +33,7 @@
 
 ## 2. Counting and sending
 
-- [ ] 2.1 `collect.ts`: the transcripts to read, the replies that are new, and the reports they make
+- [x] 2.1 `collect.ts`: the transcripts to read, the replies that are new, and the reports they make
   - type: tdd
   - model: opus
   - effort: high
