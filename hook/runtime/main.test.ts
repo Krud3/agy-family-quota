@@ -66,6 +66,7 @@ process.exitCode = status ?? 1;
 type Run = {
   input?: string;
   keepsStdinOpen?: boolean;
+  closesStdout?: boolean;
   cwd?: string;
   env?: Record<string, string>;
   under?: { agy: string; args: string[] };
@@ -147,6 +148,7 @@ function serve(warnings: unknown[] = [], delayMs = 0) {
   const server = Bun.serve({
     hostname: "127.0.0.1",
     port: 0,
+    idleTimeout: 60,
     async fetch(request) {
       const body = await request.text();
       const headers = [...request.headers].map((header) => header.join(": "));
@@ -229,7 +231,14 @@ const hookInput = (conversationId = MAIN, rootConversationId = MAIN) =>
 
 async function run(
   subcommand: "stop" | "before-turn",
-  { input, keepsStdinOpen = false, cwd = root, env = {}, under }: Run = {},
+  {
+    input,
+    keepsStdinOpen = false,
+    closesStdout = false,
+    cwd = root,
+    env = {},
+    under,
+  }: Run = {},
 ) {
   const line = hookCommand({
     platform: process.platform,
@@ -259,10 +268,14 @@ async function run(
     windowsVerbatimArguments: !under,
   });
   child.stdin.on("error", () => {});
+  if (closesStdout) {
+    child.stdout.destroy();
+    await once(child.stdout, "close");
+  }
   if (input !== undefined) child.stdin.write(input);
   if (!keepsStdinOpen) child.stdin.end();
   const [stdout, stderr, [code]] = await Promise.all([
-    text(child.stdout),
+    closesStdout ? "" : text(child.stdout),
     text(child.stderr),
     once(child, "exit"),
   ]);
@@ -412,7 +425,7 @@ test(
 test(
   "A slow connection: the hook answers within 1 second, and the report arrives even if the session closes",
   async () => {
-    const database = serve([], 4_000);
+    const database = serve([], 10_000);
     install(database.url);
     write(reply(1));
     await run("before-turn");
@@ -452,15 +465,23 @@ const NOT_UNDERSTOOD: [string, Run][] = [
   ],
 ];
 
-test.each(NOT_UNDERSTOOD)(
-  "Something unexpected: the hook gets %s when the agent finishes",
-  async (_, options) => {
+test(
+  "Something unexpected: input the hook doesn't understand when the agent finishes starts no upload",
+  async () => {
     install();
 
-    const { ms, group: _group, ...answer } = await run("stop", options);
+    for (const [name, options] of NOT_UNDERSTOOD) {
+      const { stdout, stderr, code, ms } = await run("stop", options);
+      expect({ name, stdout, stderr, code }).toEqual({
+        name,
+        ...answers(LETS_STOP),
+      });
+      expect(ms).toBeLessThan(5_000);
+    }
+    await run("stop", { input: hookInput() });
+    await uploadEnded();
 
-    expect(answer).toEqual(answers(LETS_STOP));
-    expect(ms).toBeLessThan(5_000);
+    expect(uploads()).toHaveLength(1);
   },
   TEST_LIMIT_MS,
 );
@@ -617,6 +638,29 @@ test(
 
     expect(next).toMatchObject(answers(NEAR_SHOWN));
     expect(later).toMatchObject(answers("{}"));
+  },
+  TEST_LIMIT_MS,
+);
+
+test(
+  "The next turn: a warning nobody could read, because the answer had no reader, is shown on the one after",
+  async () => {
+    install();
+    leaveWarning();
+    const interactive = agyApp()();
+
+    const unread = await run("before-turn", {
+      input: hookInput(),
+      closesStdout: true,
+      under: interactive,
+    });
+    const next = await run("before-turn", {
+      input: hookInput(),
+      under: interactive,
+    });
+
+    expect(unread).toMatchObject({ stderr: "", code: 0 });
+    expect(next).toMatchObject(answers(NEAR_SHOWN));
   },
   TEST_LIMIT_MS,
 );
