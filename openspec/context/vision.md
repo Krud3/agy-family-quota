@@ -1,6 +1,6 @@
-# Design
+# agy-family-quota: vision
 
-What agy-family-quota does and how, as agreed with the owner on 2026-12-21. When `/nen:kit` sets up OpenSpec, this goes into `openspec/context/vision.md`, and each step below becomes an OpenSpec change.
+What agy-family-quota does and how, as agreed with the owner on 2026-12-21. This is the project's decision log: a new decision is added here with its date and its reason, and a single change's decisions stay in its `design.md`. Each step of the plan becomes an OpenSpec change.
 
 ## Purpose
 
@@ -25,6 +25,16 @@ Agreed with the owner on 2026-12-21:
 - **Four members**, each with a quarter of the weekly limit. The plan has room for five, and the split follows the members in the database, not the plan's size.
 - **A frontend in Vite and React, on Vercel**, with Supabase in place of a database inside it: Vercel functions keep no files between instances, and a database in the browser would be one per person ([Vercel functions](https://vercel.com/docs/functions/runtimes)).
 - **Warnings** at 80% and 100% of a member's share, and when the family has less than 15% left. Each warning is shown once per crossing, not on every turn. How it's shown depends on step 0's trials: an `errorMessage` in the terminal if a hook can tell it's under `agy -p`, otherwise a desktop notification on each system.
+
+Agreed with the owner while setting up the repo, on 2026-12-21:
+
+- **Three folders:** `web/` for the frontend, `hook/` for the hook and its installer, `supabase/` for the database, so the hook stays free of the frontend's packages.
+- **Feature-Sliced Design in the frontend**, because it's a new application and no framework sets its structure. A test checks the imports.
+- **No hexagonal architecture in the backend**, because the logic lives in SQL and row-level security, where ports and fakes would protect little. `.claude/rules/architecture-backend.md` holds its rules instead.
+- **Biome for linting and formatting**, because one dev dependency covers TypeScript, React and CSS in every folder.
+- **Supabase runs locally in Docker**, through `scripts/dev/`, with its CLI as a dev dependency, so migrations and policies are tested before they reach the real project. Step 2 adds the database tests to `scripts/check.sh`.
+- **The Vercel plugin for Claude Code waits for step 4**, because nothing deploys before it.
+- **OpenSpec's skills stay on the owner's machine**, not in the repo, because nobody else develops it.
 
 ## How it works
 
