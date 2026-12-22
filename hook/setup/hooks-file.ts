@@ -26,11 +26,24 @@ export class InvalidHooksFile extends Error {
   }
 }
 
+export type HookGroup = {
+  enabled: boolean;
+  commands: { stop?: string; beforeTurn?: string };
+};
+
 export async function readHookGroup(
   path: string,
-): Promise<{ enabled: boolean } | undefined> {
+): Promise<HookGroup | undefined> {
   const { group } = await load(path);
-  return group && { enabled: group.enabled !== false };
+  return (
+    group && {
+      enabled: group.enabled !== false,
+      commands: {
+        stop: firstCommand(group.Stop),
+        beforeTurn: firstCommand(group.PreInvocation),
+      },
+    }
+  );
 }
 
 export async function writeHookGroup(
@@ -109,6 +122,12 @@ function ignore(code: string) {
   return (error: unknown): undefined => {
     if ((error as NodeJS.ErrnoException).code !== code) throw error;
   };
+}
+
+function firstCommand(handlers: unknown): string | undefined {
+  const [handler]: unknown[] = Array.isArray(handlers) ? handlers : [];
+  if (!isObject(handler) || handler.type !== "command") return;
+  return typeof handler.command === "string" ? handler.command : undefined;
 }
 
 function isObject(value: unknown): value is JsonObject {

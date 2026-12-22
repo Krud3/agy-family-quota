@@ -1,7 +1,15 @@
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
+import { realpath, rm, rmdir, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import {
@@ -15,8 +23,9 @@ import {
 import { type Answer, type Project, sendReport } from "../runtime/send.ts";
 import { openStore, type Status, type Store } from "../runtime/store.ts";
 import { bundleHook } from "./bundle.ts";
-import { hookCommand } from "./command.ts";
+import { hookCommand, readHookCommand } from "./command.ts";
 import {
+  type HookGroup,
   readHookGroup,
   removeHookGroup,
   writeHookGroup,
@@ -77,19 +86,20 @@ async function install(system: System): Promise<void> {
   const { print, now } = system;
   const folder = configFolder(system);
   const hooks = hooksPath(system);
-  const { group, commands, project, warnings, agyPath, reportId } =
-    await prepare(system, folder, hooks).catch((error: unknown) => {
-      throw new Error(`${reasonOf(error)}\nNothing was changed.`);
-    });
+  const { group, commands, project, warnings, agyPath } = await prepare(
+    system,
+    folder,
+    hooks,
+  ).catch((error: unknown) => {
+    throw new Error(`${reasonOf(error)}\nNothing was changed.`);
+  });
   try {
     const installedAt = now();
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     withStore(folder, (store) =>
-      // The database gives a warning only once, so the check's own are kept like any report's.
       store.transaction(() => {
         store.saveInstallation(installedAt);
-        store.queueReport({ report_id: reportId });
-        store.markSent(reportId, warnings, installedAt);
+        store.saveCheck(warnings, installedAt);
       }),
     );
     writeConfig(folder, { ...project, agy_path: agyPath });
@@ -127,8 +137,7 @@ async function prepare(system: System, folder: string, hooks: string) {
   const saved = readConfig(folder);
   const project = await askProject(system, saved);
   print("Checking them with the project...\n");
-  const reportId = crypto.randomUUID();
-  const answer = await sendReport(project, { report_id: reportId });
+  const answer = await sendReport(project, { report_id: crypto.randomUUID() });
   if (answer.outcome !== "accepted") {
     throw new Error(explain(answer));
   }
@@ -138,7 +147,6 @@ async function prepare(system: System, folder: string, hooks: string) {
     group,
     commands,
     project,
-    reportId,
     warnings: answer.warnings,
     agyPath,
   };
@@ -176,7 +184,7 @@ async function askProject(
       check: checkPublishableKey,
     },
     {
-      text: "This machine's device key, which isn't shown as you type",
+      text: "This machine's device key",
       saved: saved?.device_key,
       isHidden: true,
       check: checkKey,
@@ -236,10 +244,16 @@ function isSecretKey(key: string): boolean {
 
 /** Asks the questions in order. An empty answer is the saved one, and a refused answer ends it. */
 async function ask(
-  { input, print }: System,
+  { input, print, platform, env }: System,
   questions: Question[],
 ): Promise<string[]> {
   const isTerminal = input.isTTY === true;
+  // Git Bash can hand Bun a pipe while its own window goes on showing what is typed.
+  if (platform === "win32" && !isTerminal && env.MSYSTEM) {
+    throw new Error(
+      "This terminal would show the device key as you type it. Install from PowerShell or cmd.",
+    );
+  }
   let linesRead = 0;
   let isMuted = false;
   const echo = new Writable({
@@ -265,7 +279,12 @@ async function ask(
   try {
     const answers: string[] = [];
     for (const { text, saved, isHidden, check } of questions) {
-      const prompt = `${text}${saved ? " (Enter keeps the saved one)" : ""}: `;
+      const prompt = [
+        text,
+        isTerminal && isHidden ? ", which isn't shown as you type" : "",
+        saved ? " (Enter keeps the saved one)" : "",
+        ": ",
+      ].join("");
       if (isTerminal && !isHidden) {
         reader.setPrompt(prompt);
         reader.prompt();
@@ -297,27 +316,90 @@ async function showStatus(system: System): Promise<void> {
     );
     return;
   }
+  const elsewhere = otherFolders(system, group, folder);
   const reports = readReports(folder);
-  const broken = brokenFiles(folder, reports);
-  const lines = [
-    broken.length > 0
-      ? `The hook is installed, but it can't work. Install it again to repair it. Missing or damaged: ${broken.join(", ")}`
-      : "The hook is installed.",
+  const problems = [
+    ...commandProblems(system, group),
+    ...elsewhere.map(
+      (other) => `it runs from ${other}, and not from ${folder}`,
+    ),
   ];
+  const isElsewhere = elsewhere.some(isThere);
+  if (!isElsewhere) problems.push(...fileProblems(folder, reports));
+  const lines =
+    problems.length > 0
+      ? [
+          "The hook is installed, but it can't work:",
+          ...problems.map((problem) => `- ${problem}`),
+        ]
+      : ["The hook is installed."];
   if (!group.enabled) lines.push(turnedOff(hooks));
-  if (reports.state === "unreadable") {
+  if (isElsewhere) {
+    lines.push(
+      ...elsewhere.map(
+        (other) => `To check that one, ${pointAt(system, other)}.`,
+      ),
+    );
+  } else if (reports.state === "unreadable") {
     lines.push(unreadable(folder, reports.reason));
+  } else {
+    if (problems.length > 0) lines.push("Install it again to repair it.");
+    if (reports.state === "ready") lines.push(...describe(reports));
   }
-  if (reports.state === "ready") lines.push(...describe(reports));
   system.print(`${lines.join("\n")}\n`);
 }
 
-function brokenFiles(folder: string, reports: SavedReports): string[] {
+function commandProblems(
+  { platform }: System,
+  { commands }: HookGroup,
+): string[] {
+  const problems = (
+    [
+      ["Stop", "stop", commands.stop],
+      ["PreInvocation", "before-turn", commands.beforeTurn],
+    ] as const
+  ).flatMap(([event, subcommand, line]) => {
+    if (line === undefined) return [`its command on ${event} is missing`];
+    const command = readHookCommand(line, platform);
+    if (command?.subcommand !== subcommand) {
+      return [`its command on ${event} isn't the one the installer writes`];
+    }
+    return existsSync(command.bunPath)
+      ? []
+      : [`the Bun it runs with no longer exists: ${command.bunPath}`];
+  });
+  return [...new Set(problems)];
+}
+
+/** The folders the group's commands run from, other than this one. */
+function otherFolders(
+  { platform }: System,
+  { commands }: HookGroup,
+  folder: string,
+): string[] {
+  const folders = [commands.stop, commands.beforeTurn].flatMap((line) => {
+    const other = line && readHookCommand(line, platform)?.folder;
+    return other && !isSameFolder(other, folder) ? [other] : [];
+  });
+  return [...new Set(folders)];
+}
+
+function isSameFolder(one: string, another: string): boolean {
+  const real = (path: string) => (existsSync(path) ? realpathSync(path) : path);
+  return relative(real(one), real(another)) === "";
+}
+
+function pointAt({ platform }: System, folder: string): string {
+  const variable = platform === "win32" ? "APPDATA" : "XDG_CONFIG_HOME";
+  return `run this again with ${variable} set to ${dirname(folder)}`;
+}
+
+function fileProblems(folder: string, reports: SavedReports): string[] {
   const { config, hook, bunfig, state } = folderPaths(folder);
   const broken = [hook, bunfig].filter((path) => !existsSync(path));
   if (!hasConfig(folder)) broken.push(config);
   if (reports.state !== "ready") broken.push(state);
-  return broken;
+  return broken.map((path) => `missing or damaged: ${path}`);
 }
 
 function hasConfig(folder: string): boolean {
@@ -332,10 +414,8 @@ function describe({
   installedAt,
   status: { waiting, refused, lastSuccess, lastError },
 }: Extract<SavedReports, { state: "ready" }>): string[] {
-  const wasUsed =
-    lastSuccess && lastSuccess.getTime() !== installedAt.getTime();
   const lines = [
-    wasUsed
+    lastSuccess
       ? `Last report sent: ${formatTime(lastSuccess)}.`
       : `No use sent yet, since it was installed on ${formatTime(installedAt)}.`,
     waiting === 0
@@ -358,8 +438,13 @@ function describe({
 async function remove(system: System): Promise<void> {
   const { print } = system;
   const folder = configFolder(system);
-  const wasInHooks = await removeHookGroup(hooksPath(system));
-  const hadFolder = existsSync(folder);
+  const hooks = hooksPath(system);
+  const group = await readHookGroup(hooks);
+  const elsewhere = group
+    ? otherFolders(system, group, folder).filter(isThere)
+    : [];
+  const wasInHooks = await removeHookGroup(hooks);
+  const hadFolder = isThere(folder);
   if (!wasInHooks && !hadFolder) {
     print(`${NOT_INSTALLED}\n`);
     return;
@@ -369,6 +454,12 @@ async function remove(system: System): Promise<void> {
     await deleteFolder(system, folder);
   } else {
     print(`There was no saved data in ${folder}.\n`);
+  }
+  if (elsewhere.length > 0) {
+    const [other = ""] = elsewhere;
+    throw new Error(
+      `The hook no longer runs, but its data and the device key are still in ${elsewhere.join(" and ")}, where it was installed.\nTo delete them, ${pointAt(system, other)}.`,
+    );
   }
   print(
     'The hook is removed. Its device key keeps working until the owner revokes it: "Revoke a device key" in supabase/README.md.\n',
@@ -399,20 +490,50 @@ async function deleteFolder(
   for (let attempt = 1; ; attempt++) {
     let reason = "it's still there";
     try {
-      await rm(folderPaths(folder).config, { force: true });
-      await rm(folder, { recursive: true, force: true });
+      if (lstatSync(folder).isSymbolicLink()) {
+        const left = await deleteLinked(folder);
+        if (left) print(`${left} has other files, so it stays.\n`);
+      } else {
+        await rm(folderPaths(folder).config, { force: true });
+        await rm(folder, { recursive: true, force: true });
+      }
     } catch (error) {
       reason = reasonOf(error);
     }
-    if (!existsSync(folder)) return;
+    if (!isThere(folder)) return;
     if (performance.now() > limit) {
       throw new Error(
         `The hook no longer runs, but its saved data couldn't be deleted from ${folder}: ${reason}\nRemove it again in a minute.`,
       );
     }
-    if (attempt === 1) print("Its folder is still in use. Waiting...\n");
+    if (attempt === 1) {
+      print(`${folder} can't be deleted yet (${reason}). Trying again...\n`);
+    }
     await Bun.sleep(DELETE_RETRY_MS);
   }
+}
+
+/** Deletes a link and only our files behind it. Returns the folder behind it when it has others. */
+async function deleteLinked(link: string): Promise<string | undefined> {
+  let left: string | undefined;
+  if (existsSync(link)) {
+    const target = await realpath(link);
+    const { config, hook, bunfig, state } = folderPaths(target);
+    const sideFiles = ["-journal", "-wal", "-shm"].map(
+      (suffix) => `${state}${suffix}`,
+    );
+    for (const path of [config, hook, bunfig, state, ...sideFiles]) {
+      await rm(path, { force: true });
+    }
+    if (readdirSync(target).length > 0) left = target;
+    else await rmdir(target);
+  }
+  await unlink(link);
+  return left;
+}
+
+function isThere(path: string): boolean {
+  return lstatSync(path, { throwIfNoEntry: false }) !== undefined;
 }
 
 function readReports(folder: string): SavedReports {

@@ -218,6 +218,14 @@ export function openStore(folder: string) {
       });
     },
 
+    /** Keeps the warnings that came with a check of the connection, since the database gives each only once, and clears the last error, which the check proves is over. */
+    saveCheck(warnings: UsageWarning[], now: Date): void {
+      transaction(() => {
+        db.run("delete from facts where name = 'error'");
+        for (const warning of warnings) saveWarning(warning, now.getTime());
+      });
+    },
+
     /** Sets the report aside, so it isn't sent again, and saves why as the last error. */
     markRefused(reportId: string, message: string, now: Date): void {
       transaction(() => {
