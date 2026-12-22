@@ -110,7 +110,7 @@
   - touches: web/src/**
   - after: 4.3
   - verify: every item of the list is checked with a screenshot; a gift is asked, given and seen in the week, and a device created and revoked, in the database too; reduced motion keeps the particles still
-- [ ] 4.5 Final verification
+- [x] 4.5 Final verification
   - type: integration
   - touches: —
   - after: 4.4
