@@ -286,3 +286,14 @@ test("says it all in Spanish", async () => {
   expect(gemini).toContain("de 25%");
   expect(await group("Claude y GPT")).toBeDefined();
 });
+
+test.each([
+  ["2026-12-22T18:00:00Z", "hasta la 1:00 p. m."],
+  ["2026-12-22T06:05:00Z", "hasta la 1:05 a. m."],
+  ["2026-12-22T17:00:00Z", "hasta las 12:00 p. m."],
+  ["2026-12-22T15:30:00Z", "hasta las 10:30 a. m."],
+])("in Spanish, one o'clock is singular: %s", async (resets_at, until) => {
+  localStorage.setItem("language", "es");
+  open({ limits: [limit("gemini", "5h", 0.82, { resets_at })] });
+  expect(said(await group("Gemini"))).toContain(until);
+});
