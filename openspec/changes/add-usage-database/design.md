@@ -40,6 +40,7 @@ Each migration is one part of the model, applied in this order:
 
 Helpers in `tests`:
 
+- `tests.add_account(email text, confirmed boolean default true) returns uuid`, `tests.account_of(name text) returns uuid` and `tests.sign_in_account(account_id uuid)`: accounts with or without a member.
 - `tests.add_member(name text) returns uuid`: a member `<name>@example.com` with a confirmed, linked account.
 - `tests.sign_in(name text)`: sets role `authenticated` and `request.jwt.claims` for that member. `tests.sign_in_stranger()` does it for an account with no member. `tests.sign_out()` goes back to the role that runs the tests.
 - `tests.add_device(name text) returns text`: a device for that member, returning its key.
@@ -61,7 +62,7 @@ _Alternative:_ checking the member's email from the token in each policy. Reject
 
 ### Members and devices
 
-- `members(id, name, email unique, user_id unique null, active default true)`. The owner inserts the four rows. A trigger on `auth.users`, after insert or update of `email` and `email_confirmed_at`, sets `user_id` when the confirmed email matches in lower case. A trigger on `members`, after insert or update of `email`, does it from the other side: it links the confirmed account with that email, or none, so the order doesn't matter and correcting an email takes access away from the account linked before. A stranger may still get an account, linked to nobody, and sees nothing.
+- `members(id, name, email unique whatever its case, user_id unique null, active default true)`. The owner inserts the four rows. A trigger on `auth.users`, after insert or update of `email` and `email_confirmed_at`, sets `user_id` when the confirmed email matches in lower case. A trigger on `members`, before insert or update of `email`, does it from the other side: it links the confirmed account with that email, or none, so the order doesn't matter and correcting an email takes access away from the account linked before. A stranger may still get an account, linked to nobody, and sees nothing.
 - `devices(id, member_id, name, key_hash bytea unique, created_at, revoked_at)`.
 - `create_device(name text) returns table(device_id uuid, device_key text)`, for the signed-in member. `private.create_device_for(member_id uuid, name text)` does the same for the owner from the SQL editor, since step 3 needs keys before the frontend exists.
 - A device name has from 1 to 100 characters, not counting spaces around it, or it's refused with `22023`.
