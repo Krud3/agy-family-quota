@@ -280,8 +280,13 @@ function agyApp() {
     else symlinkSync(process.execPath, path);
   }
   const launcher = join(root, "launcher.cjs");
+  const settings = join(root, "launcher.toml");
   writeFileSync(launcher, LAUNCHER);
-  return (...args: string[]) => ({ agy: path, args: [launcher, ...args] });
+  writeFileSync(settings, "");
+  return (...args: string[]) => ({
+    agy: path,
+    args: [`--config=${settings}`, "--no-env-file", launcher, ...args],
+  });
 }
 
 function started(): { subcommand: string; pid: number }[] {
@@ -560,6 +565,7 @@ test(
     const turn = await run("before-turn", {
       input: hookInput(),
       cwd: project,
+      under: agyApp()(),
     });
 
     expect(stop).toMatchObject(answers(LETS_STOP));
