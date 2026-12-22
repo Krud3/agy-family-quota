@@ -57,7 +57,7 @@
 
 ## 3. The hook and its installer
 
-- [ ] 3.1 `upload.ts`, `main.ts` and `bundle.ts`: the three commands, the background process and the single file, tested by running them against a local server
+- [x] 3.1 `upload.ts`, `main.ts` and `bundle.ts`: the three commands, the background process and the single file, tested by running them against a local server
   - type: tdd
   - model: opus
   - effort: high
