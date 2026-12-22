@@ -1,0 +1,7 @@
+.name {
+  font-weight: var(--font-weight-medium);
+}
+
+.reader {
+  font-weight: var(--font-weight-bold);
+}
