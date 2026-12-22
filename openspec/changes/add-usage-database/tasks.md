@@ -55,7 +55,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
   - after: 3.2
   - scenarios: usage-warnings › Crossing 80%; usage-warnings › Crossing both at once; usage-warnings › Below 80%; usage-warnings › The family is running out; usage-warnings › Another member reports afterwards; usage-warnings › Still above the threshold; usage-warnings › From another device; usage-warnings › Crossing again after a gift; usage-warnings › A new week; usage-warnings › The answer got lost; usage-warnings › Figures of a share warning
 
-- [ ] 4.2 The monthly views and the verdict on the plan
+- [x] 4.2 The monthly views and the verdict on the plan
   - type: tdd
   - model: sonnet
   - effort: medium
