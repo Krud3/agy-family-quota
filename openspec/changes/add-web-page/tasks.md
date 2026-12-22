@@ -2,7 +2,7 @@
 
 ## 1. Ground
 
-- [ ] 1.1 Dependencies, and the page's tests in their own process: the preload with the DOM, cleanup, `TZ=America/Bogota` and the two `VITE_` variables
+- [x] 1.1 Dependencies, and the page's tests in their own process: the preload with the DOM, cleanup, `TZ=America/Bogota` and the two `VITE_` variables
   - type: integration
   - touches: package.json, web/package.json, bun.lock, web/bunfig.toml, web/tsconfig.json, web/tests/dom.ts, scripts/dev/test.sh
   - after: —
