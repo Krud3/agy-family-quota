@@ -88,20 +88,36 @@ function takeNewReplies(
   const content = readCompleteLines(path);
   if (content === null) return [];
   const last = cursor?.last ?? null;
-  const replies = content.lines
-    .map(parseReply)
-    .filter((reply) => reply !== null)
-    .filter((reply) =>
-      last
-        ? comparePositions(reply, last) > 0
-        : Date.parse(reply.created_at) >= installedAt,
-    )
-    .sort(comparePositions);
+  const replies = newReplies(
+    content.lines.map(parseReply).filter((reply) => reply !== null),
+    last,
+    installedAt,
+  );
   store.moveCursor(path, {
     size: content.size,
     last: replies.at(-1) ?? last,
   });
   return replies;
+}
+
+function newReplies(
+  replies: Reply[],
+  last: Position | null,
+  installedAt: number,
+): Reply[] {
+  if (last === null) {
+    return replies.filter(
+      (reply) => Date.parse(reply.created_at) >= installedAt,
+    );
+  }
+  const counted = replies.findLastIndex(
+    (reply) =>
+      reply.created_at === last.created_at &&
+      reply.step_index === last.step_index,
+  );
+  return counted === -1
+    ? replies.filter((reply) => comparePositions(reply, last) > 0)
+    : replies.slice(counted + 1);
 }
 
 function conversationsFolder(
