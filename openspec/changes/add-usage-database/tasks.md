@@ -29,7 +29,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 - [ ] 3.1 The `gifts` table and the `week_shares` and `quota_status` views
   - type: tdd
   - model: opus
-  - effort: high
+  - effort: medium
   - touches: supabase/migrations/20261222000300_shares.sql, supabase/tests/shares_test.sql
   - resources: local-db
   - after: 2.1
@@ -67,7 +67,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 - [ ] 4.3 Access across every table and view: row-level security everywhere, no write grants, and `anon` limited to `report_usage`
   - type: test
   - model: opus
-  - effort: high
+  - effort: medium
   - touches: supabase/tests/access_test.sql
   - resources: local-db
   - after: 4.2
@@ -76,25 +76,19 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 ## 5. Checks and docs
 
 - [ ] 5.1 Run the database tests in `scripts/check.sh`
-  - type: infra
-  - model: haiku
-  - effort: medium
+  - type: integration
   - touches: scripts/check.sh
   - after: —
   - verify: `grep -n 'step "Test"' scripts/check.*` shows the step calling `scripts/dev/test.sh` with no arguments, and `bash -n` accepts the file
 
 - [ ] 5.2 Setup guide for the owner: applying the migrations, adding the members, creating and revoking device keys, changing a price
-  - type: docs
-  - model: sonnet
-  - effort: medium
+  - type: integration
   - touches: supabase/README.md, AGENTS.md
   - after: 4.2
   - verify: `supabase/README.md` has the exact commands of the design's Migration Plan and the SQL for each task, with no real email, key or project reference, and `AGENTS.md` names `--remote` as the flag that reaches the real project
 
 - [ ] 5.3 Bring the decision log up to date
-  - type: docs
-  - model: sonnet
-  - effort: medium
+  - type: integration
   - touches: openspec/context/vision.md
   - after: 4.2
   - verify: "The database" describes the tables of the design. The model weights, the plan verdict's thresholds and Supabase's GitHub integration move from "Open" to dated decisions with their reasons
