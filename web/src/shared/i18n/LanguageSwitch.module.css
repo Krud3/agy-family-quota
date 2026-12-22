@@ -1,0 +1,26 @@
+.code,
+.name {
+  min-height: var(--size-target);
+  border: 0;
+  background: none;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+
+.code {
+  width: var(--size-target);
+  padding: 0;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.name {
+  padding: 0 var(--space-12);
+  text-shadow: var(--shadow-halo);
+}
+
+.name[aria-pressed="true"] {
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}

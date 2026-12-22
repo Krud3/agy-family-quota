@@ -1,6 +1,151 @@
 :root {
   color-scheme: light dark;
-  --color-background: light-dark(#ffffff, #16181d);
-  --color-text: light-dark(#1c1e22, #eceef2);
-  --font-body: system-ui, sans-serif;
+
+  --color-background: light-dark(#ffffff, #121317);
+  --color-panel: light-dark(#f8f9fc, #18191d);
+  --color-field: light-dark(#ffffff, #212226);
+  --color-text: light-dark(#121317, #f8f9fc);
+  --color-text-soft: light-dark(#45474d, #b2bbc5);
+  --color-line: light-dark(#e1e6ec, #2f3034);
+  --color-accent: #3279f9;
+  --color-button: light-dark(#121317, #f8f9fc);
+  --color-on-button: light-dark(#ffffff, #121317);
+  --color-danger: light-dark(#b9281f, #f0655c);
+  --color-on-danger: var(--color-on-button);
+  --color-tab-current: light-dark(#eff2f7, #2f3034);
+  --color-badge: var(--color-button);
+  --color-on-badge: var(--color-on-button);
+  --color-skeleton: var(--color-panel);
+
+  --color-bar: var(--color-accent);
+  --color-bar-near: light-dark(#f29900, #fdd663);
+  --color-bar-reached: light-dark(#d93025, #f28b82);
+  --color-bar-share: light-dark(#dbe6fb, #263756);
+  --color-bar-mark: var(--color-text);
+  --color-error-mark: var(--color-bar-reached);
+
+  --color-verdict: light-dark(#121317, #212226);
+  --color-on-verdict: #f8f9fc;
+
+  /* Plain values: a script reads these as written, and light-dark() would reach it unresolved. */
+  --color-particle-1: #2c64ed;
+  --color-particle-2: #f84242;
+  --color-particle-3: #ffcf03;
+  --color-verdict-particle-1: #2c64ed;
+  --color-verdict-particle-2: #f84242;
+  --color-verdict-particle-3: #ffcf03;
+
+  --shadow-halo:
+    0 0 6px var(--color-background), 0 0 6px var(--color-background),
+    0 0 12px var(--color-background), 0 0 12px var(--color-background);
+
+  --font-body: "Google Sans Flex Variable", system-ui, sans-serif;
+  --font-code: "Google Sans Code", ui-monospace, monospace;
+
+  --font-size-badge: 13px;
+  --font-size-caption: 14px;
+  --font-size-small: 15px;
+  --font-size-body: 16px;
+  --font-size-lead: 18px;
+  --font-size-status: 20px;
+  --font-size-heading: 22px;
+  --font-size-figure: 32px;
+  --font-size-verdict: clamp(28px, 4vw, 40px);
+  --font-size-title: clamp(34px, 5vw, 48px);
+  --font-size-display: clamp(46px, 6vw, 64px);
+
+  --font-weight-regular: 400;
+  --font-weight-title: 450;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --line-height-body: 1.45;
+  --line-height-verdict: 1.1;
+  --line-height-title: 1.06;
+  --line-height-display: 1;
+
+  --letter-spacing-lead: -0.1px;
+  --letter-spacing-heading: -0.2px;
+  --letter-spacing-figure: -0.6px;
+  --letter-spacing-verdict: -0.9px;
+  --letter-spacing-title: -1.2px;
+  --letter-spacing-display: -2px;
+
+  --space-2: 2px;
+  --space-3: 3px;
+  --space-4: 4px;
+  --space-5: 5px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-28: 28px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-40: 40px;
+  --space-64: 64px;
+  --space-sign-in-top: 170px;
+  --space-panel-inline: clamp(16px, 2vw, 24px);
+  --space-tab-inline: clamp(9px, 3.2vw, 14px);
+
+  --radius-bar: 4px;
+  --radius-badge: 10px;
+  --radius-field: 16px;
+  --radius-panel: 24px;
+  --radius-verdict: 36px;
+  --radius-pill: 9999px;
+
+  --border-width: 1px;
+  --border-line: var(--border-width) solid var(--color-line);
+  --opacity-disabled: 0.4;
+
+  --size-target: 44px;
+  --size-control: 46px;
+  --size-button-large: 52px;
+  --size-icon: 20px;
+  --size-icon-stroke: 1.8px;
+  --size-icon-state: 12px;
+  --size-app-icon: 30px;
+  --size-badge: 20px;
+  --size-bar: 14px;
+  --size-bar-mark-height: 20px;
+  --size-bar-mark-width: 2px;
+  --size-skeleton-label: 96px;
+  --size-verdict-particles: 170px;
+
+  --width-page: 1120px;
+  --width-sign-in: 480px;
+  --width-loading: 520px;
+  --width-side-max: 420px;
+  --width-column: 340px;
+  --width-column-side: 300px;
+  --width-row-text: 240px;
+  --width-row-name: 150px;
+
+  --measure-verdict: 18ch;
+  --measure-title: 24ch;
+  --measure-intro: 34ch;
+  --measure-verdict-reason: 44ch;
+  --measure-note: 46ch;
+  --measure-text: 52ch;
+  --measure-prose: 62ch;
+  --measure-footnote: 72ch;
+}
+
+:root[data-look="light"] {
+  color-scheme: light;
+}
+
+:root[data-look="dark"] {
+  color-scheme: dark;
+
+  --color-particle-1: #7189ff;
+  --color-particle-2: #3074f9;
+  --color-particle-3: #9678ff;
 }

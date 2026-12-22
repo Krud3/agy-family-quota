@@ -1,0 +1,22 @@
+.switch {
+  width: var(--size-target);
+  min-height: var(--size-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-text-soft);
+  cursor: pointer;
+}
+
+.icon {
+  display: block;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--size-icon-stroke);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
