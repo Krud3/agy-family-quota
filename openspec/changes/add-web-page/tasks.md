@@ -25,7 +25,7 @@
   - touches: web/src/shared/theme/**, web/src/shared/i18n/**, web/public/look.js, web/index.html, web/src/app/styles/**
   - after: 1.1
   - scenarios: page-shell › The first visit with a device in Spanish; page-shell › The first visit with a device in another language; page-shell › Coming back after switching the language; page-shell › The first visit; page-shell › The device changes; page-shell › Switching the look; page-shell › Coming back after switching the look
-- [ ] 2.2 `shared/api`, `shared/loading` and `shared/routing`, and the tests' fake backend
+- [x] 2.2 `shared/api`, `shared/loading` and `shared/routing`, and the tests' fake backend
   - type: tdd
   - model: opus
   - effort: medium
