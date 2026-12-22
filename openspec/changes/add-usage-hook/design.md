@@ -150,7 +150,7 @@ It runs before every model call, so it leaves at once with `{}` when no warning 
 
 1. A `rootConversationId` that isn't empty and differs from `conversationId` is a subagent: `{}`.
 2. Under `agy -p`: `{}`.
-3. In one immediate transaction, take the waiting warnings out and drop the expired ones. Print them as one step, the texts joined by a space and the `agy-family-quota: ` prefix only once:
+3. In one immediate transaction, take the waiting warnings out and drop the expired ones. Print them as one step, the texts joined by a space, each after the first with a capital, and the `agy-family-quota: ` prefix only once:
 
 ```json
 {

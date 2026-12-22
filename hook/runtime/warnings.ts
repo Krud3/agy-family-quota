@@ -19,8 +19,12 @@ function warningText(warning: UsageWarning): string {
   }
 }
 
+const capitalize = (text: string) => text[0]?.toUpperCase() + text.slice(1);
+
 export function warningsOutput(warnings: UsageWarning[]) {
   if (warnings.length === 0) return {};
-  const userMessage = `agy-family-quota: ${warnings.map(warningText).join(" ")}`;
+  const texts = warnings.map(warningText);
+  const sentences = [texts[0], ...texts.slice(1).map(capitalize)];
+  const userMessage = `agy-family-quota: ${sentences.join(" ")}`;
   return { injectSteps: [{ errorMessage: { userMessage } }] };
 }
