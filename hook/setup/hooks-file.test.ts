@@ -55,10 +55,15 @@ afterEach(async () => {
 
 async function save(content: unknown) {
   await mkdir(folder, { recursive: true });
-  const text =
-    typeof content === "string" ? content : JSON.stringify(content, null, 4);
-  await writeFile(path, text);
-  return text;
+  const bytes = Buffer.isBuffer(content)
+    ? Buffer.from(content)
+    : Buffer.from(
+        typeof content === "string"
+          ? content
+          : JSON.stringify(content, null, 4),
+      );
+  await writeFile(path, bytes);
+  return bytes;
 }
 
 async function saved() {
@@ -166,10 +171,18 @@ test.each([
   ["our group as a list", '{ "agy-family-quota": [] }'],
   ["our group as null", '{ "agy-family-quota": null }'],
   ["our group as a text", '{ "agy-family-quota": "off" }'],
+  ["behind a byte order mark", "\uFEFF{}"],
+  [
+    "saved as Windows-1252",
+    Buffer.from(
+      '{ "notify": { "command": "C:\\\\Users\\\\Jos\u00e9\\\\n.exe" } }',
+      "latin1",
+    ),
+  ],
 ])(
   "A file that isn't valid: %s is refused and left as it was",
-  async (_, text) => {
-    await save(text);
+  async (_, content) => {
+    const original = await save(content);
 
     await expect(readHookGroup(path)).rejects.toBeInstanceOf(InvalidHooksFile);
     await expect(writeHookGroup(path, COMMANDS)).rejects.toBeInstanceOf(
@@ -179,17 +192,19 @@ test.each([
       InvalidHooksFile,
     );
 
-    expect(await readFile(path, "utf8")).toBe(text);
+    expect(await readFile(path)).toEqual(original);
     expect(await readdir(folder)).toEqual(["hooks.json"]);
   },
 );
 
-test("The copy: the original content is next to the file", async () => {
-  const original = await save({ notify: NOTIFY });
+test("The copy: the original content is next to the file, byte for byte", async () => {
+  const original = await save(
+    '{\r\n\t"notify": { "command": "C:\\\\Users\\\\José\\\\n.exe" }\r\n}',
+  );
 
   await writeHookGroup(path, COMMANDS);
 
-  expect(await readFile(join(folder, BACKUP), "utf8")).toBe(original);
+  expect(await readFile(join(folder, BACKUP))).toEqual(original);
 });
 
 test("The copy: later changes don't overwrite it", async () => {
@@ -201,16 +216,30 @@ test("The copy: later changes don't overwrite it", async () => {
   await save({ linter: LINTER });
   await writeHookGroup(path, COMMANDS);
 
-  expect(await readFile(join(folder, BACKUP), "utf8")).toBe(original);
+  expect(await readFile(join(folder, BACKUP))).toEqual(original);
 });
 
-test("The copy: a file that already has this hook isn't copied", async () => {
+test.each([
+  ["installing", () => writeHookGroup(path, COMMANDS)],
+  ["removing", () => removeHookGroup(path)],
+])(
+  "The copy: a synced file that already has this hook is copied before %s",
+  async (_, change) => {
+    const original = await save({ "agy-family-quota": {}, notify: NOTIFY });
+
+    await change();
+
+    expect(await readFile(join(folder, BACKUP))).toEqual(original);
+  },
+);
+
+test("The copy: a file this hook created is copied before its next change", async () => {
   await writeHookGroup(path, COMMANDS);
+  const original = await save({ ...(await saved()), notify: NOTIFY });
 
   await writeHookGroup(path, COMMANDS);
-  await removeHookGroup(path);
 
-  expect(await readdir(folder)).toEqual(["hooks.json"]);
+  expect(await readFile(join(folder, BACKUP))).toEqual(original);
 });
 
 test("Installing twice: the file has the hook once, with the latest commands", async () => {
@@ -261,7 +290,7 @@ test("Removing next to other hooks: without this hook nothing changes", async ()
 
   expect(await removeHookGroup(path)).toBe(false);
 
-  expect(await readFile(path, "utf8")).toBe(original);
+  expect(await readFile(path)).toEqual(original);
   expect(await readdir(folder)).toEqual(["hooks.json"]);
 });
 

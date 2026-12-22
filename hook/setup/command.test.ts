@@ -120,3 +120,17 @@ test("A path with spaces: the command on Windows", () => {
     String.raw`call "C:\Users\Jo Doe\.bun\bin\bun.exe" --config="C:\Users\Jo Doe\AppData\Roaming\agy-family-quota\bunfig.toml" --no-env-file "C:\Users\Jo Doe\AppData\Roaming\agy-family-quota\hook.js" stop`,
   );
 });
+
+test.each([
+  ["%", String.raw`C:\Users\100%\bun.exe`, String.raw`C:\Users\Jo\agy`],
+  ["^", String.raw`C:\Users\Jo\bun.exe`, String.raw`C:\Users\J^o\agy`],
+])(
+  "A path with spaces: a Windows path with %s is refused",
+  (character, bunPath, folder) => {
+    const build = (platform: NodeJS.Platform) =>
+      hookCommand({ platform, bunPath, folder, subcommand: "stop" });
+
+    expect(() => build("win32")).toThrow(`has ${character}`);
+    expect(() => build("linux")).not.toThrow();
+  },
+);
