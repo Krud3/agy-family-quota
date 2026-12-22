@@ -1,7 +1,7 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Loading, LoadingFailed, useLoad } from "@/shared/loading";
-import { type FamilyRow, familyLoader } from "../api/family";
-import { type Reader, ReaderContext } from "../model/member";
+import { familyLoader } from "../api/family";
+import { ReaderContext } from "../model/member";
 import { type Account, useSession } from "../model/use-session";
 
 export type MemberGateProps = {
@@ -15,38 +15,33 @@ export type MemberGateProps = {
   children: ReactNode;
 };
 
-function readerAmong(rows: FamilyRow[], accountId: string): Reader | null {
-  const own = rows.find((row) => row.user_id === accountId);
-  if (!own) return null;
-  const family = rows.map(({ id, name }) => ({ id, name }));
-  return { member: { id: own.id, name: own.name }, family };
-}
-
 function MemberOnly({
   account,
+  onLoaded,
   outside,
   waiting,
   children,
-}: Omit<MemberGateProps, "signedOut"> & { account: Account }) {
-  const [load] = useState(familyLoader);
+}: Omit<MemberGateProps, "signedOut"> & {
+  account: Account;
+  onLoaded: () => void;
+}) {
+  const [load] = useState(() => {
+    const loadFamily = familyLoader(account.id);
+    return () => loadFamily().finally(onLoaded);
+  });
   const family = useLoad(load);
-  const rows = family.status === "ready" ? family.data : null;
-  const reader = useMemo(
-    () => rows && readerAmong(rows, account.id),
-    [rows, account.id],
-  );
 
   if (family.status === "loading") return waiting(<Loading />);
   if (family.status === "failed") {
     return waiting(<LoadingFailed onRetry={family.reload} />);
   }
-  if (!reader) return outside(account.email);
-  return <ReaderContext value={reader}>{children}</ReaderContext>;
+  if (!family.data) return outside(account.email);
+  return <ReaderContext value={family.data}>{children}</ReaderContext>;
 }
 
 /** Shows its children to active members only, with `useMember` and `useFamily` inside. */
 export function MemberGate({ signedOut, ...gate }: MemberGateProps) {
-  const session = useSession();
+  const { session, check } = useSession();
 
   switch (session.status) {
     case "loading":
@@ -61,6 +56,7 @@ export function MemberGate({ signedOut, ...gate }: MemberGateProps) {
         <MemberOnly
           key={session.account.id}
           account={session.account}
+          onLoaded={check}
           {...gate}
         />
       );

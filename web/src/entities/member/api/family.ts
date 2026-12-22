@@ -1,10 +1,18 @@
 import { supabase, unwrap } from "@/shared/api";
+import type { Reader } from "../model/member";
 
-export type FamilyRow = { id: string; name: string; user_id: string | null };
+function kept<T>(previous: T | undefined, latest: T): T {
+  return JSON.stringify(previous) === JSON.stringify(latest) && previous
+    ? previous
+    : latest;
+}
 
-/** Each load gives the previous rows themselves when nothing changed in them. */
-export function familyLoader(): () => Promise<FamilyRow[]> {
-  let latest: FamilyRow[] = [];
+/**
+ * Loads the account's member and family, or null when it belongs to no active member. Each load
+ * gives the previous objects themselves when their id and name are the same.
+ */
+export function familyLoader(accountId: string): () => Promise<Reader | null> {
+  let latest: Reader | null = null;
   return async () => {
     const rows = await unwrap(
       supabase
@@ -13,7 +21,16 @@ export function familyLoader(): () => Promise<FamilyRow[]> {
         .eq("active", true)
         .order("name"),
     );
-    if (JSON.stringify(rows) !== JSON.stringify(latest)) latest = rows;
+    const own = rows.find((row) => row.user_id === accountId);
+    latest = own
+      ? {
+          member: kept(latest?.member, { id: own.id, name: own.name }),
+          family: kept(
+            latest?.family,
+            rows.map(({ id, name }) => ({ id, name })),
+          ),
+        }
+      : null;
     return latest;
   };
 }
