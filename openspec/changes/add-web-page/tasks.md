@@ -85,7 +85,7 @@
 
 ## 4. The whole page
 
-- [ ] 4.1 `app/shell`: who gets in, the header, the tabs with the badge, and the views; the placeholder home goes away
+- [x] 4.1 `app/shell`: who gets in, the header, the tabs with the badge, and the views; the placeholder home goes away
   - type: tdd
   - model: sonnet
   - effort: high
