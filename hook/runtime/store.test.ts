@@ -214,6 +214,23 @@ test("The week ended before the next turn: a week read after the warning came co
   expect(store.takeWarnings(new Date("2026-12-23T10:00:00Z"))).toEqual([]);
 });
 
+test("The week ended before the next turn: a reading of the next week drops a warning that came before it", () => {
+  const store = open();
+  receive(store, [NEAR], new Date("2026-12-21T12:00:00Z"));
+  store.saveWeekEnds([weeklyLimit("gemini", "2026-12-30T10:00:00Z")]);
+
+  expect(store.takeWarnings(new Date("2026-12-25T12:00:00Z"))).toEqual([]);
+});
+
+test("The week ended before the next turn: an old reading doesn't drop a warning of the new week", () => {
+  const store = open();
+  store.saveWeekEnds([weeklyLimit("gemini", "2026-12-29T10:00:00Z")]);
+  receive(store, [NEAR], new Date("2026-12-22T10:00:05Z"));
+  store.saveWeekEnds([weeklyLimit("gemini", "2026-12-22T10:00:00Z")]);
+
+  expect(store.takeWarnings(new Date("2026-12-22T10:01:05Z"))).toEqual([NEAR]);
+});
+
 test("a warning that comes after the last week read ended isn't dropped", () => {
   const store = open();
   store.saveWeekEnds([weeklyLimit("gemini", "2026-12-20T10:00:00Z")]);
