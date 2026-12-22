@@ -9,14 +9,14 @@
   - touches: hook/runtime/config.ts, hook/runtime/config.test.ts, hook/runtime/store.ts, hook/runtime/store.test.ts
   - after: —
   - scenarios: warning-display › Already shown; warning-display › Two conversations at once; warning-display › The same answer twice; warning-display › The week ended before the next turn; hook-installation › The file's permissions
-- [ ] 1.2 `quota.ts`: find `agy`, run it with its limit, and read its answer
+- [x] 1.2 `quota.ts`: find `agy`, run it with its limit, and read its answer
   - type: tdd
   - model: sonnet
   - effort: medium
   - touches: hook/runtime/quota.ts, hook/runtime/quota.test.ts
   - after: —
   - scenarios: usage-collection › A machine with agy; usage-collection › A machine without agy; usage-collection › agy fails or takes too long; usage-collection › A limit nobody has used; usage-collection › A limit with nothing left
-- [ ] 1.3 `print-mode.ts`: whether the agent runs under `agy -p`, on the three systems
+- [x] 1.3 `print-mode.ts`: whether the agent runs under `agy -p`, on the three systems
   - type: tdd
   - model: sonnet
   - effort: medium
