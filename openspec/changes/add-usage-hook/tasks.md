@@ -79,7 +79,7 @@
   - touches: .github/workflows/check.yml
   - after: 3.2
   - verify: the workflow has the `Hook` job on both systems running `bun test hook`; its first run is the pull request's
-- [ ] 4.2 The member's guide, the mentions in `AGENTS.md` and `README.md`, and the vision's dated decisions: Bun required for now, one local database, every transcript read
+- [x] 4.2 The member's guide, the mentions in `AGENTS.md` and `README.md`, and the vision's dated decisions: Bun required for now, one local database, every transcript read
   - type: integration
   - touches: hook/README.md, README.md, AGENTS.md, openspec/context/vision.md
   - after: 3.2
