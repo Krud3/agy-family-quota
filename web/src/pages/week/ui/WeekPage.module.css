@@ -1,0 +1,17 @@
+.unread {
+  margin-bottom: var(--space-32);
+}
+
+.groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-16);
+}
+
+.key {
+  max-width: var(--measure-footnote);
+  margin-top: var(--space-28);
+  color: var(--color-text-soft);
+  font-size: var(--font-size-small);
+  text-shadow: var(--shadow-halo);
+}
