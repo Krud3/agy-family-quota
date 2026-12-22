@@ -248,6 +248,58 @@ describe("Using another account", () => {
   });
 });
 
+describe("Using another account, when something goes wrong", () => {
+  test("says so when Google can't be opened, and still asks which account", async () => {
+    backend.signIn(visitor);
+    open();
+    leave.mockImplementation(() => {
+      throw new Error("The browser refused");
+    });
+    await userEvent.click(await button("Use another account"));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(NOT_SIGNED_IN);
+
+    leave.mockClear();
+    leave.mockImplementation(() => {});
+    await userEvent.click(await button("Continue with Google"));
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(destination().searchParams.get("prompt")).toBe("select_account");
+  });
+
+  test("the other button also asks which account, once the session has ended", async () => {
+    backend.signIn(visitor);
+    open();
+    const release = backend.hold("auth/logout");
+    await userEvent.click(await button("Use another account"));
+    await userEvent.click(await button("Continue with Google"));
+    expect(leave).not.toHaveBeenCalled();
+
+    release();
+    await waitFor(() => expect(leave).toHaveBeenCalled());
+    await act(() => Bun.sleep(20));
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(destination().searchParams.get("prompt")).toBe("select_account");
+  });
+});
+
+test("the sign-in page follows what it's told about the last sign-in", () => {
+  const page = (unfinished: boolean) => (
+    <LanguageProvider>
+      <LookProvider>
+        <SignInPage unfinished={unfinished} />
+      </LookProvider>
+    </LanguageProvider>
+  );
+  const { rerender } = render(page(false));
+  expect(screen.queryByRole("alert")).toBeNull();
+
+  rerender(page(true));
+  expect(screen.getByRole("alert").textContent).toBe(NOT_SIGNED_IN);
+
+  rerender(page(false));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
 describe("The check itself fails", () => {
   test("shows the loading error, and never that the account is outside", async () => {
     backend.signIn(ana);

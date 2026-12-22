@@ -1,6 +1,12 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, jest, test } from "bun:test";
 import { createClient } from "@supabase/supabase-js";
-import { act, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useEffect } from "react";
 import {
@@ -46,6 +52,7 @@ const device = (name: string): Tables<"devices"> => ({
 const loadDevices = () => unwrap(supabase.from("devices").select("name"));
 
 let opened: string[] = [];
+let families: string[] = [];
 
 function View() {
   const member = useMember();
@@ -55,6 +62,10 @@ function View() {
   useEffect(() => {
     opened.push(member.name);
   }, [member]);
+
+  useEffect(() => {
+    families.push(family.map(({ name }) => name).join());
+  }, [family]);
 
   return (
     <>
@@ -90,11 +101,39 @@ const open = () =>
     { wrapper: LanguageProvider },
   );
 
+const becomeVisible = () =>
+  act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await Bun.sleep(20);
+  });
+
+function expireSession() {
+  const session = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "");
+  localStorage.setItem(
+    SESSION_KEY,
+    JSON.stringify({ ...session, expires_at: 1 }),
+  );
+}
+
+async function tokenRefreshedInAnotherTab() {
+  const session = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "");
+  const received = Promise.withResolvers<void>();
+  const { data } = supabase.auth.onAuthStateChange((event) => {
+    if (event === "TOKEN_REFRESHED") received.resolve();
+  });
+  const channel = new BroadcastChannel(SESSION_KEY);
+  channel.postMessage({ event: "TOKEN_REFRESHED", session });
+  await act(() => received.promise);
+  channel.close();
+  data.subscription.unsubscribe();
+}
+
 const names = () =>
   screen.getAllByRole("listitem").map((item) => item.textContent);
 
 beforeEach(() => {
   opened = [];
+  families = [];
   localStorage.setItem("language", "en");
   backend.rows("members", FAMILY);
   backend.rows("devices", [device("Ana's laptop")]);
@@ -170,6 +209,56 @@ describe("The session ends elsewhere", () => {
   });
 });
 
+describe("The session ends elsewhere, and nothing announces it", () => {
+  test("coming back to the page finds that the saved session is gone", async () => {
+    backend.signIn(ana);
+    open();
+    await screen.findByText("Ana's laptop");
+
+    localStorage.clear();
+    backend.refuse("members", "permission denied for table members", "42501");
+    await becomeVisible();
+
+    expect(document.body.textContent).toBe("The sign-in page");
+  });
+
+  test("coming back finds it even while the family is still being asked for", async () => {
+    backend.signIn(ana);
+    open();
+    await screen.findByText("Ana's laptop");
+    const release = backend.hold("members");
+    await becomeVisible();
+    expect(backend.requestsTo("members")).toHaveLength(2);
+
+    localStorage.clear();
+    await becomeVisible();
+
+    expect(document.body.textContent).toBe("The sign-in page");
+    await act(async () => release());
+  });
+
+  test("a page that stays open finds it at the next refresh", async () => {
+    jest.useFakeTimers();
+    try {
+      backend.signIn(ana);
+      open();
+      for (let turn = 0; turn < 20; turn += 1) await act(async () => {});
+      expect(screen.getByText("Ana's laptop")).toBeTruthy();
+
+      localStorage.clear();
+      backend.refuse("members", "permission denied for table members", "42501");
+      await act(async () => {
+        jest.advanceTimersByTime(60_000);
+      });
+      for (let turn = 0; turn < 20; turn += 1) await act(async () => {});
+
+      expect(document.body.textContent).toBe("The sign-in page");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe("another account takes over", () => {
   test("nothing of the previous account is on screen while the new one loads", async () => {
     backend.signIn(ana);
@@ -204,16 +293,7 @@ describe("the same account goes on", () => {
     const asked = backend.requests.length;
     const heading = screen.getByRole("heading");
 
-    const session = JSON.parse(localStorage.getItem(SESSION_KEY) ?? "");
-    const received = Promise.withResolvers<string>();
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "TOKEN_REFRESHED") received.resolve(event);
-    });
-    const channel = new BroadcastChannel(SESSION_KEY);
-    channel.postMessage({ event: "TOKEN_REFRESHED", session });
-    await act(() => received.promise);
-    channel.close();
-    data.subscription.unsubscribe();
+    await tokenRefreshedInAnotherTab();
 
     expect(screen.getByRole("heading")).toBe(heading);
     expect(screen.getByText("Ana's laptop")).toBeTruthy();
@@ -226,12 +306,32 @@ describe("the same account goes on", () => {
     open();
     await screen.findByText("Ana's laptop");
 
-    await act(async () => {
-      document.dispatchEvent(new Event("visibilitychange"));
-      await Bun.sleep(20);
-    });
+    await becomeVisible();
 
     expect(backend.requestsTo("members")).toHaveLength(2);
+    expect(opened).toEqual(["Ana"]);
+    expect(families).toEqual(["Ana,Bruno,Carla"]);
+  });
+
+  test("another member's row changing starts over only what reads it", async () => {
+    backend.signIn(ana);
+    open();
+    await screen.findByText("Ana's laptop");
+
+    const carla = { id: "user-carla", email: "carla@example.com" };
+    backend.rows("members", [
+      row("Bruno", bruno),
+      row("Ana", ana),
+      row("Carla", carla),
+    ]);
+    await becomeVisible();
+    expect(backend.requestsTo("members")).toHaveLength(2);
+    expect(families).toEqual(["Ana,Bruno,Carla"]);
+
+    backend.rows("members", [row("Bruno", bruno), row("Ana", ana)]);
+    await becomeVisible();
+    expect(names()).toEqual(["Ana (you)", "Bruno"]);
+    expect(families).toEqual(["Ana,Bruno,Carla", "Ana,Bruno"]);
     expect(opened).toEqual(["Ana"]);
   });
 });
@@ -258,5 +358,57 @@ describe("signing out", () => {
 
     expect(await screen.findByText("The sign-in page")).toBeTruthy();
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+  });
+
+  test("shows the sign-in page at once, though an expired session takes long to end", async () => {
+    const expired = { id: "user-expired", email: "ana@example.com" };
+    backend.rows("members", [row("Ana", expired)]);
+    backend.signIn(expired);
+    open();
+    const button = await screen.findByText("Sign out");
+    expireSession();
+    const release = backend.hold("auth/token");
+
+    try {
+      await userEvent.click(button);
+      expect(document.body.textContent).toBe("The sign-in page");
+
+      await tokenRefreshedInAnotherTab();
+      await becomeVisible();
+      expect(document.body.textContent).toBe("The sign-in page");
+    } finally {
+      await act(async () => release());
+    }
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull());
+    expect(document.body.textContent).toBe("The sign-in page");
+  });
+
+  test("an expired session leaves the device with no connection too", async () => {
+    const offline = { id: "user-signs-out-offline", email: "ana@example.com" };
+    backend.rows("members", [row("Ana", offline)]);
+    backend.signIn(offline);
+    open();
+    const button = await screen.findByText("Sign out");
+    expireSession();
+    backend.disconnect("auth/token");
+
+    let atOnce: string | null = null;
+    jest.useFakeTimers();
+    try {
+      fireEvent.click(button);
+      await act(async () => {});
+      atOnce = document.body.textContent;
+      for (let second = 0; second < 40; second += 1) {
+        await act(async () => {
+          jest.advanceTimersByTime(1000);
+        });
+      }
+    } finally {
+      jest.useRealTimers();
+    }
+
+    expect(atOnce).toBe("The sign-in page");
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(document.body.textContent).toBe("The sign-in page");
   });
 });
