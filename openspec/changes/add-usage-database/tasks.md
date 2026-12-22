@@ -75,7 +75,7 @@ Every task with `resources: local-db` runs database tests, which reset the one l
 
 ## 5. Checks and docs
 
-- [ ] 5.1 Run the database tests in `scripts/check.sh`
+- [x] 5.1 Run the database tests in `scripts/check.sh`
   - type: integration
   - touches: scripts/check.sh
   - after: —
